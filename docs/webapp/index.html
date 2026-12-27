@@ -2020,9 +2020,18 @@
     const NICE_STEPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 36, 48, 60, 90, 120, 180, 240, 360];
     const niceStep = NICE_STEPS.find(s => s >= labelStep);
     if (niceStep) labelStep = niceStep;
+    let prevLabelLeft = Infinity;
     for (let i = lastVis; i >= startIdx; i -= labelStep) {
       const x = Math.round(idxToX(i)) + 0.5;
       if (x < 2 || x > plotW - 2) continue;
+      const tLabel = fmtTime(candles[i][0]);
+      const tw = ctx.measureText(tLabel).width;
+      let lx = x;
+      if (lx - tw / 2 < 2) lx = tw / 2 + 2;
+      if (lx + tw / 2 > plotW - 2) lx = plotW - tw / 2 - 2;
+      // Edge clamping can push a label toward its neighbour: skip rather than overlap
+      if (lx + tw / 2 > prevLabelLeft - 8) continue;
+      prevLabelLeft = lx - tw / 2;
       if (showGrid) {
         ctx.strokeStyle = theme.grid;
         ctx.beginPath();
@@ -2030,11 +2039,6 @@
         ctx.lineTo(x, H - timeH);
         ctx.stroke();
       }
-      const tLabel = fmtTime(candles[i][0]);
-      const tw = ctx.measureText(tLabel).width;
-      let lx = x;
-      if (lx - tw / 2 < 2) lx = tw / 2 + 2;
-      if (lx + tw / 2 > plotW - 2) lx = plotW - tw / 2 - 2;
       ctx.fillStyle = theme.axis;
       ctx.fillText(tLabel, lx, H - timeH + 6);
     }
