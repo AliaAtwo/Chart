@@ -260,18 +260,21 @@
     100% { box-shadow: 0 0 0 0 rgba(46, 230, 168, 0); }
   }
 
-  /* ---------- Timeframe & mode strip (glass pill bar) ---------- */
+  /* ---------- Timeframe bar & Chart-type bar (two separate glass cards) ---------- */
   .strip-wrap {
-    padding: 0 10px 8px;
+    padding: 0 10px 6px;
     flex-shrink: 0;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
   }
   .strip {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 16px;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 15px;
     border: 1px solid var(--border);
     background: linear-gradient(160deg, var(--glass-hi), var(--glass-lo));
     backdrop-filter: blur(18px) saturate(160%);
@@ -283,11 +286,18 @@
     min-width: 0;
   }
   .strip::-webkit-scrollbar { display: none; }
+  .strip.type-strip {
+    padding: 3px 4px;
+    justify-content: flex-start;
+  }
+  .strip.type-strip .pill {
+    min-height: 30px;
+  }
 
   .pill {
     flex-shrink: 0;
-    min-height: 34px;
-    padding: 0 11px;
+    min-height: 32px;
+    padding: 0 10px;
     border-radius: 11px;
     border: 1px solid transparent;
     background: transparent;
@@ -305,8 +315,8 @@
   }
   .pill.ui-fa {
     font-family: var(--font-ui);
-    font-size: 12.5px;
-    padding: 0 12px;
+    font-size: 12px;
+    padding: 0 10px;
   }
   .pill:active { background: var(--surface-3); }
   .pill.active {
@@ -411,24 +421,415 @@
   }
   .chart-overlay-msg.hidden { display: none; }
 
-  .draw-hint {
+  .canvas-wrap.drawing { cursor: crosshair; }
+  .canvas-wrap canvas { -webkit-user-select: none; user-select: none; }
+
+  /* ---------- Floating active-tool HUD (smooth drawing bar) ---------- */
+  .draw-hud {
     position: absolute;
-    bottom: 34px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(var(--accent-rgb), 0.92);
-    color: #fff;
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    z-index: 5;
-    pointer-events: none;
-    white-space: nowrap;
+    left: 8px;
+    right: 8px;
+    bottom: 30px;
+    z-index: 7;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px 6px;
+    border-radius: 15px;
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(165deg, var(--glass-hi), var(--dock-bg) 45%, var(--glass-lo));
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     direction: rtl;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    -webkit-user-select: none;
+    user-select: none;
   }
-  .draw-hint.hidden { display: none; }
+  .draw-hud.hidden { display: none; }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .hud-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--text-strong);
+    flex-shrink: 0;
+  }
+  .hud-tool .hud-ico {
+    width: 17px;
+    height: 17px;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .hud-tool .hud-ico svg { width: 16px; height: 16px; display: block; }
+  .hud-colors {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-inline-start: 3px;
+    flex-shrink: 0;
+  }
+  .hud-dot {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .hud-dot.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22), 0 0 8px currentColor;
+    transform: scale(1.1);
+  }
+  .hud-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    flex-shrink: 0;
+  }
+  .hud-btn {
+    min-width: 32px;
+    height: 30px;
+    padding: 0 7px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .hud-btn:active { transform: scale(0.93); }
+  .hud-btn.done {
+    border-color: rgba(46, 230, 168, 0.6);
+    color: #2ee6a8;
+    background: rgba(46, 230, 168, 0.12);
+    font-size: 11.5px;
+  }
+  .hud-btn.exit {
+    border-color: rgba(239, 83, 80, 0.55);
+    color: #ff7b7b;
+    background: rgba(239, 83, 80, 0.10);
+  }
+  .hud-hint {
+    font-size: 10.5px;
+    color: var(--muted);
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- Drawing tools sheet (TradingView-style grouped grid) ---------- */
+  .draw-group {
+    margin-bottom: 12px;
+  }
+  .draw-fav-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 1px 1px 3px;
+  }
+  .draw-fav-row::-webkit-scrollbar { display: none; }
+  .draw-fav-chip {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 0 11px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(245, 197, 66, 0.14), rgba(245, 197, 66, 0.04));
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .draw-fav-chip.active {
+    border-color: rgba(var(--accent-rgb), 0.85);
+    background: var(--accent-soft);
+    color: var(--text-strong);
+  }
+  .draw-fav-chip .dfc-ico {
+    width: 15px;
+    height: 15px;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+  }
+  .draw-fav-chip .dfc-ico svg { width: 15px; height: 15px; display: block; }
+  .draw-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .draw-grid.quick {
+    grid-template-columns: 1fr;
+  }
+  .draw-item {
+    position: relative;
+    min-width: 0;
+  }
+  .draw-card {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 10px 4px 7px;
+    min-height: 62px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+  }
+  .draw-card:active { transform: scale(0.96); }
+  .draw-card.active {
+    border-color: rgba(var(--accent-rgb), 0.85);
+    background: var(--accent-soft);
+    color: var(--text-strong);
+    box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.22);
+  }
+  .draw-card .draw-ico {
+    width: 23px;
+    height: 23px;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .draw-card .draw-ico svg { width: 21px; height: 21px; display: block; }
+  .draw-card .draw-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    line-height: 1.35;
+  }
+  .draw-card .draw-en {
+    font-size: 7.5px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    direction: ltr;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+  .draw-grid.quick .draw-card {
+    flex-direction: row;
+    gap: 7px;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  .draw-grid.quick .draw-en { display: none; }
+  .draw-star {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 27px;
+    height: 27px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 9px;
+    z-index: 2;
+  }
+  .draw-star svg { width: 13px; height: 13px; display: block; }
+  .draw-star.on {
+    color: #f5c542;
+    filter: drop-shadow(0 0 5px rgba(245, 197, 66, 0.6));
+  }
+  .draw-star.on svg { fill: currentColor; }
+  .draw-star:active { transform: scale(0.86); }
+  .draw-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 2px 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .draw-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .draw-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px 5px 10px;
+    min-height: 42px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 12px;
+  }
+  .draw-row .dr-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .draw-row .dr-name {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .draw-row .dr-meta {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    direction: ltr;
+    margin-inline-start: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .draw-row .dr-del {
+    min-width: 32px;
+    min-height: 32px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .draw-row .dr-del:active { background: rgba(239, 83, 80, 0.2); color: var(--bear); }
+  .draw-empty {
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 8px 2px 4px;
+  }
+  .btn-mini {
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-mini:disabled { opacity: 0.45; }
+  .btn-mini:active { transform: scale(0.96); }
+
+  /* ---------- Inline text prompt card (replaces browser prompt) ---------- */
+  .text-prompt {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(5, 7, 12, 0.58);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+  .text-prompt.open { display: flex; }
+  .tp-card {
+    width: 100%;
+    max-width: 330px;
+    border-radius: 20px;
+    border: 1px solid var(--border-strong);
+    background: var(--sheet-bg);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    padding: 14px 14px 12px;
+    direction: rtl;
+    animation: sheetUp 0.2s ease;
+  }
+  .tp-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tp-title::before {
+    content: "";
+    width: 3px;
+    height: 14px;
+    border-radius: 99px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.6);
+  }
+  .tp-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    outline: none;
+  }
+  .tp-input::placeholder { color: var(--muted); }
+  .tp-input:focus { border-color: rgba(var(--accent-rgb), 0.7); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tp-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .tp-btn {
+    flex: 1;
+    min-height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tp-btn:active { transform: scale(0.97); }
+  .tp-btn.primary {
+    border-color: rgba(var(--accent-rgb), 0.85);
+    background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.34), rgba(var(--accent-rgb), 0.14));
+    color: var(--text-strong);
+  }
 
   /* ---------- Floating glass bottom dock ---------- */
   .dock-wrap {
@@ -1077,24 +1478,30 @@
     </button>
   </header>
 
-  <!-- Timeframe & Chart Mode Strip -->
+  <!-- Row A: Timeframe Strip (scrolls horizontally) -->
   <div class="strip-wrap">
-    <div class="strip" id="tfStrip">
+    <div class="strip tf-strip" id="tfStrip" aria-label="تایم‌فریم">
       <button class="pill" data-tf="1m" type="button">1m</button>
       <button class="pill" data-tf="5m" type="button">5m</button>
       <button class="pill" data-tf="15m" type="button">15m</button>
       <button class="pill" data-tf="30m" type="button">30m</button>
       <button class="pill active" data-tf="1h" type="button">1h</button>
+      <button class="pill" data-tf="2h" type="button">2h</button>
+      <button class="pill" data-tf="3h" type="button">3h</button>
       <button class="pill" data-tf="4h" type="button">4h</button>
+      <button class="pill" data-tf="8h" type="button">8h</button>
       <button class="pill" data-tf="1d" type="button">1d</button>
       <button class="pill" data-tf="1w" type="button">1w</button>
-      <span class="pill-sep"></span>
+    </div>
+    <!-- Row B: Chart Type & Zoom (its own crisp glass card) -->
+    <div class="strip type-strip" id="typeStrip" aria-label="نوع نمودار و زوم">
       <button class="pill ui-fa active" data-ctype="candles" type="button">کندل</button>
       <button class="pill ui-fa" data-ctype="line" type="button">خطی</button>
       <button class="pill ui-fa" data-ctype="area" type="button">ناحیه</button>
       <span class="pill-sep"></span>
-      <button class="pill" id="btnZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
-      <button class="pill" id="btnZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
+      <button class="pill" id="btnZoomOut" type="button" aria-label="کوچک‌نمایی" title="کوچک‌نمایی">−</button>
+      <button class="pill" id="btnZoomIn" type="button" aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی">+</button>
+      <button class="pill ui-fa" id="btnResetZoom" type="button" title="بازنشانی نما">بازنشانی</button>
     </div>
   </div>
 
@@ -1105,7 +1512,28 @@
         <canvas id="chart"></canvas>
         <div class="ohlc-bar" id="ohlcBar"></div>
         <div class="chart-overlay-msg hidden" id="overlayMsg">در حال دریافت دیتا...</div>
-        <div class="draw-hint hidden" id="drawHint"></div>
+        <!-- Floating active-tool HUD -->
+        <div class="draw-hud hidden" id="drawHud" dir="rtl">
+          <div class="hud-row">
+            <span class="hud-tool">
+              <span class="hud-ico" id="hudToolIcon" aria-hidden="true"></span>
+              <span id="hudToolName"></span>
+            </span>
+            <div class="hud-colors" id="hudColors">
+              <button class="hud-dot" data-draw-color="#f5c542" type="button" style="background:#f5c542;color:#f5c542" aria-label="طلایی"></button>
+              <button class="hud-dot" data-draw-color="#26c6da" type="button" style="background:#26c6da;color:#26c6da" aria-label="فیروزه‌ای"></button>
+              <button class="hud-dot" data-draw-color="#2ee6a8" type="button" style="background:#2ee6a8;color:#2ee6a8" aria-label="زمردی"></button>
+              <button class="hud-dot" data-draw-color="#ef5350" type="button" style="background:#ef5350;color:#ef5350" aria-label="قرمز"></button>
+              <button class="hud-dot" data-draw-color="#ffffff" type="button" style="background:#ffffff;color:#ffffff" aria-label="سفید"></button>
+            </div>
+            <div class="hud-btns">
+              <button class="hud-btn" data-hud="undo" type="button" title="حذف آخری" aria-label="حذف آخری">↩</button>
+              <button class="hud-btn done" data-hud="done" id="hudDoneBtn" type="button" title="اتمام و خروج" aria-label="اتمام">✓</button>
+              <button class="hud-btn exit" data-hud="exit" type="button" title="خروج از رسم" aria-label="خروج">✕</button>
+            </div>
+          </div>
+          <div class="hud-hint" id="hudHint"></div>
+        </div>
       </div>
     </section>
 
@@ -1207,16 +1635,35 @@
     </span>
     <button class="icon-btn sm" data-close="sheetDraw" type="button" aria-label="بستن">✕</button>
   </div>
-  <div class="sheet-body">
-    <div class="ind-grid" id="drawGrid">
-      <button class="ind-card ui-rtl" data-tool="none" type="button"><span>🖱️ عادی / حرکت</span></button>
-      <button class="ind-card ui-rtl" data-tool="hline" type="button"><span>━ خط افقی</span></button>
-      <button class="ind-card ui-rtl" data-tool="trend" type="button"><span>╱ خط روند</span></button>
-      <button class="ind-card ui-rtl" data-tool="undo" type="button"><span>↶ حذف آخری</span></button>
+  <div class="sheet-body" id="drawSheetBody">
+    <div class="draw-group" id="favSection" style="display:none;">
+      <div class="set-title">علاقه‌مندی‌ها ⭐</div>
+      <div class="draw-fav-row" id="favRow"></div>
     </div>
-    <button class="btn-reset" id="btnClearDrawings" type="button" style="margin-top:12px;border-color:rgba(239,83,80,0.45);background:linear-gradient(160deg,rgba(239,83,80,0.18),rgba(239,83,80,0.05));color:var(--bear);">
+    <div id="drawGroups"></div>
+    <div class="draw-group">
+      <div class="set-title">رسم‌های این نماد</div>
+      <div class="draw-list-head">
+        <span id="drawCountLabel">خالی</span>
+        <button class="btn-mini" id="btnUndoDraw" type="button">↩ حذف آخری</button>
+      </div>
+      <div class="draw-list" id="drawList"></div>
+    </div>
+    <button class="btn-reset" id="btnClearDrawings" type="button" style="margin-top:2px;border-color:rgba(239,83,80,0.45);background:linear-gradient(160deg,rgba(239,83,80,0.18),rgba(239,83,80,0.05));color:var(--bear);">
       پاک کردن همه رسم‌های این نماد
     </button>
+  </div>
+</div>
+
+<!-- Inline text prompt card (used by Text / Callout / Comment tools) -->
+<div class="text-prompt" id="textPrompt" role="dialog" aria-modal="true" aria-label="ورود متن">
+  <div class="tp-card">
+    <div class="tp-title" id="tpTitle">متن</div>
+    <input class="tp-input" id="tpInput" type="text" maxlength="120" autocomplete="off" enterkeyhint="done">
+    <div class="tp-actions">
+      <button class="tp-btn" id="tpCancel" type="button">لغو</button>
+      <button class="tp-btn primary" id="tpOk" type="button">تایید</button>
+    </div>
   </div>
 </div>
 
@@ -1451,7 +1898,7 @@
   }
 
   // Deep-link / startapp parameters: ?symbol=BTCUSDT&interval=4h or startapp=BTCUSDT_4h
-  const VALID_TF = ["1m","3m","5m","15m","30m","1h","2h","4h","6h","12h","1d","3d","1w"];
+  const VALID_TF = ["1m","3m","5m","15m","30m","1h","2h","3h","4h","6h","8h","12h","1d","3d","1w"];
   function parseDeepLink() {
     const res = { symbol: null, interval: null };
     function applySymbol(raw) {
@@ -1732,12 +2179,485 @@
   let scrollShift = 0; // how many candles shifted left into history
   let crosshair = null; // { x, y, idx }
 
-  // Drawing state
-  let drawTool = "none"; // none | hline | trend
-  let pendingPoint = null; // { time, price }
-  function drawKey(sym) { return "tv_draw_" + sym; }
-  function getDrawings(sym) { return lsGet(drawKey(sym), []); }
-  function setDrawings(sym, list) { lsSet(drawKey(sym), list); }
+  // ---------- Drawing engine (TradingView-style, 13 tools + quick hline) ----------
+  const FONT_MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const FONT_UI = '"Vazirmatn", "IRANSansX", "Segoe UI", Tahoma, sans-serif';
+  const DRAW_COLORS = ["#f5c542", "#26c6da", "#2ee6a8", "#ef5350", "#ffffff"];
+  const DRAW_UP_COLOR = "#2ee6a8";
+  const DRAW_DOWN_COLOR = "#ef5350";
+  const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  const DRAW_TOOL_DEFS = [
+    { id: "trend", group: "trend", name: "خط روند", en: "Trendline",
+      icon: SVG_OPEN + '<path d="M4 17.5L20 6.5"/><circle cx="4" cy="17.5" r="2" fill="currentColor" stroke="none"/><circle cx="20" cy="6.5" r="2" fill="currentColor" stroke="none"/></svg>' },
+    { id: "hray", group: "trend", name: "شعاع افقی", en: "Horizontal ray",
+      icon: SVG_OPEN + '<circle cx="4" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M6 12h14"/><path d="M17 9l3 3-3 3"/></svg>' },
+    { id: "infoline", group: "trend", name: "خط اطلاعات", en: "Info line",
+      icon: SVG_OPEN + '<path d="M2 19l9-6"/><circle cx="17" cy="6.5" r="4.2"/><path d="M17 5.2v3.2"/><path d="M17 3.4h.01"/></svg>' },
+    { id: "dateRange", group: "forecast", name: "بازه زمانی", en: "Date range",
+      icon: SVG_OPEN + '<rect x="7" y="4" width="10" height="16" rx="1.6"/><path d="M3 12h18"/><path d="M5.5 9.5L3 12l2.5 2.5"/><path d="M18.5 9.5L21 12l-2.5 2.5"/></svg>' },
+    { id: "priceRange", group: "forecast", name: "بازه قیمتی", en: "Price range",
+      icon: SVG_OPEN + '<rect x="5" y="7" width="14" height="10" rx="1.6"/><path d="M12 2.5v19"/><path d="M9.5 5L12 2.5L14.5 5"/><path d="M9.5 19L12 21.5L14.5 19"/></svg>' },
+    { id: "ellipse", group: "shapes", name: "بیضی", en: "Ellipse",
+      icon: SVG_OPEN + '<ellipse cx="12" cy="12" rx="8.5" ry="5.5"/></svg>' },
+    { id: "rect", group: "shapes", name: "مستطیل", en: "Rectangle",
+      icon: SVG_OPEN + '<rect x="4" y="6" width="16" height="12" rx="1.6"/></svg>' },
+    { id: "circle", group: "shapes", name: "دایره", en: "Circle",
+      icon: SVG_OPEN + '<circle cx="12" cy="12" r="8.2"/><path d="M12 12l5.8-5.8"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>' },
+    { id: "path", group: "shapes", name: "مسیر", en: "Path",
+      icon: SVG_OPEN + '<path d="M4 18l5-7 4 4 6.5-8.5"/><path d="M16 6.2l3.7-.7-.8 3.6"/></svg>' },
+    { id: "brush", group: "shapes", name: "قلم آزاد", en: "Brush",
+      icon: SVG_OPEN + '<path d="M3 16.5c2.5 0 2.5-4.5 5-4.5s2.5 4.5 5 4.5 2.5-5 5-5"/><path d="M18 8.5l2.5 2.5"/></svg>' },
+    { id: "text", group: "annot", name: "متن", en: "Text",
+      icon: SVG_OPEN + '<path d="M5 6h14"/><path d="M12 6v12"/><path d="M9 18h6"/></svg>' },
+    { id: "callout", group: "annot", name: "حباب توضیح", en: "Callout",
+      icon: SVG_OPEN + '<path d="M5 4h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-8l-4 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="12" cy="9.5" r="1" fill="currentColor" stroke="none"/></svg>' },
+    { id: "comment", group: "annot", name: "کامنت", en: "Comment",
+      icon: SVG_OPEN + '<path d="M21 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.9A8 8 0 1 1 21 11.5z"/><circle cx="8.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="12.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="11.5" r="1" fill="currentColor" stroke="none"/></svg>' },
+    { id: "hline", group: "quick", name: "خط افقی سریع", en: "Horizontal line",
+      icon: SVG_OPEN + '<path d="M3 12h18"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>' }
+  ];
+  const DRAW_GROUPS = [
+    { id: "trend", title: "ابزارهای روند", quick: false },
+    { id: "forecast", title: "اندازه‌گیری و پیش‌بینی", quick: false },
+    { id: "shapes", title: "اشکال هندسی", quick: false },
+    { id: "annot", title: "یادداشت و متن", quick: false },
+    { id: "quick", title: "سریع", quick: true }
+  ];
+  const DRAW_TOOL_MAP = {};
+  DRAW_TOOL_DEFS.forEach(t => { DRAW_TOOL_MAP[t.id] = t; });
+  const DRAW_TOOL_KIND = {
+    hline: "tap", hray: "tap", text: "tap", comment: "tap",
+    trend: "two", infoline: "two", dateRange: "two", priceRange: "two",
+    ellipse: "two", rect: "two", circle: "two", callout: "two",
+    path: "path", brush: "brush"
+  };
+  const DRAW_HINTS = {
+    trend: "بکشید یا دو نقطه بزنید", hray: "بزنید تا شعاع افقی از آن قیمت تا انتهای چارت کشیده شود",
+    infoline: "بکشید یا دو نقطه بزنید؛ تغییر قیمت، درصد و زمان را نشان می‌دهد", dateRange: "بازه را بکشید یا دو نقطه بزنید",
+    priceRange: "بکشید یا دو نقطه بزنید؛ اختلاف قیمت و درصد", ellipse: "بکشید یا دو گوشه بزنید",
+    rect: "بکشید یا دو گوشه بزنید", circle: "مرکز را بگیرید و بکشید", path: "نقطه‌ها را بزنید؛ دوبار بزنید یا ✓ تا تمام شود",
+    brush: "روی چارت بکشید و رها کنید", text: "روی چارت بزنید و متن بنویسید", callout: "از نقطه اشاره به سمت حباب بکشید",
+    comment: "روی چارت بزنید و کامنت بنویسید", hline: "روی چارت بزنید تا خط افقی رسم شود"
+  };
+
+  const DRAW_FAVS_KEY = "tv_draw_favs_v2";
+  const DRAW_COLOR_KEY = "tv_draw_color_v2";
+  let drawFavs = lsGet(DRAW_FAVS_KEY, []);
+  if (!Array.isArray(drawFavs)) drawFavs = [];
+  drawFavs = drawFavs.filter(id => !!DRAW_TOOL_MAP[id]);
+  let drawColor = lsGet(DRAW_COLOR_KEY, DRAW_COLORS[0]);
+  if (DRAW_COLORS.indexOf(drawColor) === -1) drawColor = DRAW_COLORS[0];
+
+  let drawTool = "none";
+  let draft = null; // active shape: { type, color, points:[{t,p}], live:{t,p}|null, text? }
+  let drawPointerId = null;
+  let drawPressStart = null;
+  let drawMovedDist = 0;
+  let lastPathTapAt = 0;
+  let drawSeq = 1;
+
+  function newDrawId() { return "d" + Date.now().toString(36) + (drawSeq++).toString(36); }
+  function drawingsKey(sym) { return "tv_drawings_v2_" + sym; }
+  let drawings = [];
+  let drawingsSymbol = null;
+
+  function loadDrawings(sym) {
+    drawingsSymbol = sym;
+    let list = lsGet(drawingsKey(sym), []);
+    if (!Array.isArray(list)) list = [];
+    let migrated = false;
+    if (!list.length) {
+      // One-time migration of legacy v1 drawings (tv_draw_<symbol>)
+      const legacy = lsGet("tv_draw_" + sym, []);
+      if (Array.isArray(legacy) && legacy.length) {
+        list = legacy.map(d => {
+          if (d && d.type === "hline" && isFinite(d.price)) return { id: newDrawId(), type: "hline", color: "#6d93ff", points: [{ t: 0, p: d.price }] };
+          if (d && d.type === "trend" && isFinite(d.p1) && isFinite(d.p2)) return { id: newDrawId(), type: "trend", color: "#6d93ff", points: [{ t: d.t1, p: d.p1 }, { t: d.t2, p: d.p2 }] };
+          return null;
+        }).filter(Boolean);
+        migrated = list.length > 0;
+      }
+    }
+    list = list.filter(d => d && DRAW_TOOL_MAP[d.type] && Array.isArray(d.points) && d.points.length);
+    list.forEach(d => {
+      if (!d.id) d.id = newDrawId();
+      if (typeof d.color !== "string") d.color = DRAW_COLORS[0];
+    });
+    drawings = list;
+    if (migrated) saveDrawings();
+  }
+  function saveDrawings() { lsSet(drawingsKey(drawingsSymbol || symbol), drawings); }
+  function addDrawing(d) {
+    drawings.push(d);
+    saveDrawings();
+    renderDrawList();
+    scheduleDraw();
+  }
+
+  // Time <-> fractional candle index (anchors drawings through pan / zoom / timeframe change)
+  const TF_MS = { "1m": 60e3, "3m": 180e3, "5m": 300e3, "15m": 900e3, "30m": 1800e3, "1h": 3600e3, "2h": 7200e3, "3h": 10800e3, "4h": 14400e3, "6h": 21600e3, "8h": 28800e3, "12h": 43200e3, "1d": 86400e3, "3d": 259200e3, "1w": 604800e3 };
+  const AGG_TF = { "3h": { base: "1h", factor: 3, baseMs: 3600e3 } };
+  function tfMs() { return TF_MS[interval] || 3600e3; }
+
+  function timeToFracIdx(t) {
+    const n = candles.length;
+    if (!n) return 0;
+    if (t <= candles[0][0]) return (t - candles[0][0]) / tfMs();
+    if (t >= candles[n - 1][0]) {
+      const stepMs = n > 1 ? (candles[n - 1][0] - candles[n - 2][0]) : tfMs();
+      return (n - 1) + (t - candles[n - 1][0]) / Math.max(1, stepMs);
+    }
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (candles[mid][0] <= t) lo = mid; else hi = mid;
+    }
+    const t0 = candles[lo][0], t1 = candles[hi][0];
+    return lo + (t1 > t0 ? (t - t0) / (t1 - t0) : 0);
+  }
+  function fracIdxToTime(f) {
+    const n = candles.length;
+    if (!n) return 0;
+    if (f <= 0) return candles[0][0] + f * tfMs();
+    if (f >= n - 1) {
+      const stepMs = n > 1 ? (candles[n - 1][0] - candles[n - 2][0]) : tfMs();
+      return candles[n - 1][0] + (f - (n - 1)) * stepMs;
+    }
+    const i = Math.floor(f), fr = f - i;
+    return candles[i][0] + (candles[i + 1][0] - candles[i][0]) * fr;
+  }
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function fmtSignedPrice(dp) { return (dp > 0 ? "+" : dp < 0 ? "−" : "") + fmtPrice(Math.abs(dp)); }
+  function fmtDur(ms) {
+    ms = Math.abs(ms);
+    const s = Math.round(ms / 1000);
+    if (s < 60) return s + "s";
+    const m = Math.round(s / 60);
+    if (m < 60) return m + "m";
+    const h = Math.floor(m / 60), rm = m % 60;
+    if (h < 24) return rm ? h + "h " + rm + "m" : h + "h";
+    const d = Math.floor(h / 24), rh = h % 24;
+    return rh ? d + "d " + rh + "h" : d + "d";
+  }
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  // --- Canvas painting helpers for drawings ---
+  function rrPath(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.arcTo(x + w, y, x + w, y + rad, rad);
+    c.lineTo(x + w, y + h - rad);
+    c.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+    c.lineTo(x + rad, y + h);
+    c.arcTo(x, y + h, x, y + h - rad, rad);
+    c.lineTo(x, y + rad);
+    c.arcTo(x, y, x + rad, y, rad);
+    c.closePath();
+  }
+  function arrowHead(c, fx, fy, tx, ty, size) {
+    const ang = Math.atan2(ty - fy, tx - fx);
+    const a1 = ang + Math.PI * 0.82, a2 = ang - Math.PI * 0.82;
+    c.beginPath();
+    c.moveTo(tx, ty);
+    c.lineTo(tx + Math.cos(a1) * size, ty + Math.sin(a1) * size);
+    c.lineTo(tx + Math.cos(a2) * size, ty + Math.sin(a2) * size);
+    c.closePath();
+    c.fill();
+  }
+  function anchorDot(c, pt, col) {
+    c.save();
+    c.setLineDash([]);
+    c.beginPath(); c.arc(pt.x, pt.y, 4.4, 0, Math.PI * 2);
+    c.fillStyle = appearance.bg; c.fill();
+    c.lineWidth = 1.6; c.strokeStyle = col; c.stroke();
+    c.beginPath(); c.arc(pt.x, pt.y, 1.9, 0, Math.PI * 2);
+    c.fillStyle = col; c.fill();
+    c.restore();
+  }
+  function paintBadge(cx, cy, lines, borderColor) {
+    const g = geom, c = ctx;
+    if (!g) return;
+    c.save();
+    c.setLineDash([]);
+    const lh = 13, padX = 7, padY = 4;
+    let w = 0;
+    for (const l of lines) { c.font = l.font; const tw = c.measureText(l.text).width; if (tw > w) w = tw; }
+    w += padX * 2;
+    const h = lines.length * lh + padY * 2;
+    const x = clamp(cx - w / 2, 4, Math.max(4, g.plotW - w - 4));
+    const y = clamp(cy - h / 2, 4, Math.max(4, g.mainH - h - 4));
+    rrPath(c, x, y, w, h, 7);
+    c.fillStyle = "rgba(10, 12, 20, 0.88)"; c.fill();
+    c.strokeStyle = borderColor; c.lineWidth = 1; c.stroke();
+    c.textAlign = "center"; c.textBaseline = "middle";
+    lines.forEach((l, i) => {
+      c.font = l.font; c.fillStyle = l.color; c.direction = l.dir || "ltr";
+      c.fillText(l.text, x + w / 2, y + padY + lh * i + lh / 2 + 0.5);
+    });
+    c.restore();
+  }
+  function axisPill(y, text, bg) {
+    const g = geom, c = ctx;
+    if (!g) return;
+    const cy = clamp(y, g.mainPlotTop + 9, g.mainPlotBottom - 9);
+    c.save();
+    c.setLineDash([]);
+    rrPath(c, g.plotW + 3, cy - 9, g.axisRight - 6, 18, 5);
+    c.fillStyle = bg; c.fill();
+    c.fillStyle = contrastTextOn(bg);
+    c.font = "bold 10px " + FONT_MONO;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, g.plotW + g.axisRight / 2, cy + 0.5);
+    c.restore();
+  }
+
+  function paintOne(c, d, preview) {
+    const g = geom;
+    if (!g) return;
+    const color = d.color || DRAW_COLORS[0];
+    const raw = d.points || [];
+    if (!raw.length) return;
+    const P = raw.map(p => ({ x: g.xOfT(p.t), y: g.priceToY(p.p), t: p.t, p: p.p }));
+    const kind = DRAW_TOOL_KIND[d.type];
+    c.save();
+    c.lineJoin = "round";
+    c.lineCap = "round";
+    if (preview) c.setLineDash([5, 4]);
+
+    if (kind === "two" && P.length < 2) {
+      anchorDot(c, P[0], color);
+      if (d.type === "callout" || d.type === "text" || d.type === "comment") {
+        c.setLineDash([]);
+        c.font = "700 12px " + FONT_UI;
+        c.fillStyle = color; c.direction = "rtl"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(d.text || "…", P[0].x, P[0].y - 16);
+      }
+      c.restore();
+      return;
+    }
+
+    if (d.type === "hline") {
+      const y = P[0].y;
+      c.strokeStyle = color; c.lineWidth = preview ? 1.4 : 1.7;
+      if (!preview) c.setLineDash([6, 4]);
+      c.beginPath(); c.moveTo(0, y); c.lineTo(g.plotW, y); c.stroke();
+    } else if (d.type === "hray") {
+      const p0 = P[0];
+      c.strokeStyle = color; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(g.plotW, p0.y); c.stroke();
+      c.setLineDash([]);
+      anchorDot(c, p0, color);
+    } else if (d.type === "trend") {
+      const a = P[0], b = P[1];
+      c.strokeStyle = color; c.lineWidth = preview ? 1.7 : 2.2;
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      c.setLineDash([]);
+      anchorDot(c, a, color); anchorDot(c, b, color);
+    } else if (d.type === "infoline") {
+      const a = P[0], b = P[1];
+      c.strokeStyle = color; c.lineWidth = preview ? 1.7 : 2;
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      c.setLineDash([]);
+      anchorDot(c, a, color); anchorDot(c, b, color);
+      const dp = b.p - a.p;
+      const pct = a.p ? (dp / a.p) * 100 : 0;
+      const up = dp >= 0;
+      const bars = Math.abs(Math.round(timeToFracIdx(b.t) - timeToFracIdx(a.t)));
+      const dur = fmtDur(Math.abs(b.t - a.t));
+      paintBadge((a.x + b.x) / 2, (a.y + b.y) / 2 - 26, [
+        { text: fmtSignedPrice(dp) + " (" + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2) + "%)", color: up ? DRAW_UP_COLOR : DRAW_DOWN_COLOR, font: "bold 10.5px " + FONT_MONO, dir: "ltr" },
+        { text: bars + " کندل · " + dur, color: "#c9d2e8", font: "600 10px " + FONT_UI, dir: "ltr" }
+      ], color);
+    } else if (d.type === "dateRange") {
+      const x1 = Math.min(P[0].x, P[1].x), x2 = Math.max(P[0].x, P[1].x);
+      const top = g.mainPlotTop, bot = g.mainPlotBottom;
+      c.fillStyle = rgbaFromHex(color, 0.12);
+      c.fillRect(x1, top, Math.max(1, x2 - x1), bot - top);
+      c.strokeStyle = rgbaFromHex(color, 0.85); c.lineWidth = 1; c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(x1, top); c.lineTo(x1, bot); c.moveTo(x2, top); c.lineTo(x2, bot); c.stroke();
+      c.setLineDash([]);
+      const my = (top + bot) / 2;
+      c.strokeStyle = color; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(x1, my); c.lineTo(x2, my); c.stroke();
+      c.fillStyle = color;
+      if (x2 - x1 > 12) { arrowHead(c, x2, my, x1, my, 7); arrowHead(c, x1, my, x2, my, 7); }
+      const bars = Math.abs(Math.round(timeToFracIdx(P[1].t) - timeToFracIdx(P[0].t)));
+      const dur = fmtDur(Math.abs(P[1].t - P[0].t));
+      paintBadge((x1 + x2) / 2, my - 22, [
+        { text: bars + " کندل · " + dur, color: "#ffffff", font: "bold 10.5px " + FONT_UI, dir: "ltr" }
+      ], color);
+    } else if (d.type === "priceRange") {
+      const x1 = Math.min(P[0].x, P[1].x), x2 = Math.max(P[0].x, P[1].x);
+      const y1 = Math.min(P[0].y, P[1].y), y2 = Math.max(P[0].y, P[1].y);
+      const dp = P[1].p - P[0].p;
+      const pct = P[0].p ? (dp / P[0].p) * 100 : 0;
+      const up = dp >= 0;
+      const col = up ? DRAW_UP_COLOR : DRAW_DOWN_COLOR;
+      c.fillStyle = rgbaFromHex(col, 0.13);
+      c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      c.strokeStyle = col; c.lineWidth = 1.4; c.setLineDash([]);
+      c.strokeRect(x1 + 0.5, y1 + 0.5, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      const mx = (x1 + x2) / 2;
+      c.beginPath(); c.moveTo(mx, y1); c.lineTo(mx, y2); c.stroke();
+      c.fillStyle = col;
+      if (y2 - y1 > 12) { arrowHead(c, mx, y2, mx, y1, 7); arrowHead(c, mx, y1, mx, y2, 7); }
+      paintBadge((x1 + x2) / 2, y1 - 20, [
+        { text: fmtSignedPrice(dp) + " (" + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2) + "%)", color: col, font: "bold 10.5px " + FONT_MONO, dir: "ltr" }
+      ], col);
+    } else if (d.type === "ellipse") {
+      const cx = (P[0].x + P[1].x) / 2, cy = (P[0].y + P[1].y) / 2;
+      const rx = Math.abs(P[1].x - P[0].x) / 2, ry = Math.abs(P[1].y - P[0].y) / 2;
+      if (rx >= 1 && ry >= 1) {
+        c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        c.fillStyle = rgbaFromHex(color, 0.10); c.fill();
+        c.strokeStyle = color; c.lineWidth = preview ? 1.6 : 2; c.stroke();
+      }
+      c.setLineDash([]);
+      anchorDot(c, P[0], color); anchorDot(c, P[1], color);
+    } else if (d.type === "rect") {
+      const x1 = Math.min(P[0].x, P[1].x), x2 = Math.max(P[0].x, P[1].x);
+      const y1 = Math.min(P[0].y, P[1].y), y2 = Math.max(P[0].y, P[1].y);
+      c.fillStyle = rgbaFromHex(color, 0.10);
+      c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      c.strokeStyle = color; c.lineWidth = preview ? 1.6 : 2;
+      c.strokeRect(x1 + 0.5, y1 + 0.5, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      c.setLineDash([]);
+      anchorDot(c, P[0], color); anchorDot(c, P[1], color);
+    } else if (d.type === "circle") {
+      const r = Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y);
+      if (r >= 1) {
+        c.beginPath(); c.arc(P[0].x, P[0].y, r, 0, Math.PI * 2);
+        c.fillStyle = rgbaFromHex(color, 0.10); c.fill();
+        c.strokeStyle = color; c.lineWidth = preview ? 1.6 : 2; c.stroke();
+      }
+      c.setLineDash([]);
+      anchorDot(c, P[0], color); anchorDot(c, P[1], color);
+    } else if (d.type === "path") {
+      if (P.length >= 2) {
+        c.strokeStyle = color; c.lineWidth = preview ? 1.7 : 2.2;
+        c.beginPath(); c.moveTo(P[0].x, P[0].y);
+        for (let i = 1; i < P.length; i++) c.lineTo(P[i].x, P[i].y);
+        c.stroke();
+        c.setLineDash([]);
+        const lastI = P.length - 1;
+        const a = P[lastI - 1], b = P[lastI];
+        if (Math.hypot(b.x - a.x, b.y - a.y) > 4) { c.fillStyle = color; arrowHead(c, a.x, a.y, b.x, b.y, 9); }
+        if (!preview) {
+          c.fillStyle = color;
+          for (const pt of P) { c.beginPath(); c.arc(pt.x, pt.y, 2.6, 0, Math.PI * 2); c.fill(); }
+        }
+      }
+    } else if (d.type === "brush") {
+      if (P.length >= 2) {
+        c.strokeStyle = color; c.lineWidth = 2.4; c.setLineDash([]);
+        c.beginPath(); c.moveTo(P[0].x, P[0].y);
+        for (let i = 1; i < P.length - 1; i++) {
+          const mx = (P[i].x + P[i + 1].x) / 2, my = (P[i].y + P[i + 1].y) / 2;
+          c.quadraticCurveTo(P[i].x, P[i].y, mx, my);
+        }
+        c.lineTo(P[P.length - 1].x, P[P.length - 1].y);
+        c.stroke();
+      }
+    } else if (d.type === "text") {
+      const txt = String(d.text || "");
+      if (txt) {
+        c.setLineDash([]);
+        c.font = "700 12.5px " + FONT_UI;
+        c.direction = "rtl";
+        const w = c.measureText(txt).width + 18, h = 25;
+        const x = clamp(P[0].x - w / 2, 3, Math.max(3, g.plotW - w - 3));
+        const y = clamp(P[0].y - h / 2, 3, Math.max(3, g.mainH - h - 3));
+        rrPath(c, x, y, w, h, 8);
+        c.fillStyle = "rgba(10, 12, 20, 0.74)"; c.fill();
+        c.strokeStyle = rgbaFromHex(color, 0.85); c.lineWidth = 1.2; c.stroke();
+        c.fillStyle = color; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(txt, x + w / 2, y + h / 2 + 0.5);
+      }
+    } else if (d.type === "callout") {
+      const a = P[0], b = P[1];
+      const txt = String(d.text || "…");
+      c.font = "700 12.5px " + FONT_UI;
+      const lines = txt.split(/\n/).slice(0, 4);
+      let tw = 0;
+      lines.forEach(l => { const lw = c.measureText(l).width; if (lw > tw) tw = lw; });
+      const w = Math.max(52, tw + 22), lh = 18, h = lines.length * lh + 14;
+      const bx = clamp(b.x - w / 2, 3, Math.max(3, g.plotW - w - 3));
+      const by = clamp(b.y - h / 2, 3, Math.max(3, g.mainH - h - 3));
+      c.strokeStyle = color; c.lineWidth = 1.7;
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(bx + w / 2, by + h / 2); c.stroke();
+      c.setLineDash([]);
+      anchorDot(c, a, color);
+      rrPath(c, bx, by, w, h, 10);
+      c.fillStyle = "rgba(12, 14, 22, 0.92)"; c.fill();
+      c.strokeStyle = color; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = "#ffffff"; c.direction = "rtl"; c.textAlign = "center"; c.textBaseline = "middle";
+      lines.forEach((l, i) => c.fillText(l, bx + w / 2, by + 7 + lh * i + lh / 2));
+    } else if (d.type === "comment") {
+      const a = P[0];
+      const txt = String(d.text || "کامنت");
+      c.setLineDash([]);
+      c.font = "700 11.5px " + FONT_UI;
+      const tw = c.measureText(txt).width;
+      const padX = 9, icoW = 15, gap = 5, h = 26;
+      const w = padX * 2 + icoW + gap + tw;
+      const x = clamp(a.x - w / 2, 3, Math.max(3, g.plotW - w - 3));
+      const y = clamp(a.y - h - 8, 3, Math.max(3, g.mainH - h - 3));
+      c.beginPath(); c.moveTo(clamp(a.x - 5, x + 4, x + w - 10), y + h - 1); c.lineTo(clamp(a.x + 5, x + 4, x + w - 4), y + h - 1); c.lineTo(clamp(a.x, x + 4, x + w - 4), y + h + 7); c.closePath();
+      c.fillStyle = "rgba(14, 16, 26, 0.94)"; c.fill();
+      rrPath(c, x, y, w, h, 9);
+      c.fillStyle = "rgba(14, 16, 26, 0.94)"; c.fill();
+      c.strokeStyle = color; c.lineWidth = 1.4; c.stroke();
+      // tiny comment glyph
+      c.strokeStyle = color; c.lineWidth = 1.2;
+      rrPath(c, x + padX, y + 7.5, 11, 10, 3); c.stroke();
+      c.beginPath(); c.moveTo(x + padX + 3, y + 17.5); c.lineTo(x + padX + 3, y + 20.5); c.lineTo(x + padX + 6.5, y + 17.5); c.stroke();
+      c.fillStyle = color; c.direction = "rtl"; c.textAlign = "left"; c.textBaseline = "middle";
+      c.fillText(txt, x + padX + icoW + gap, y + h / 2 + 0.5);
+    }
+    c.restore();
+  }
+
+  function paintDrawings() {
+    const g = geom;
+    if (!g) return;
+    const c = ctx;
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, g.plotW, g.mainH);
+    c.clip();
+    for (const d of drawings) paintOne(c, d, false);
+    if (draft) {
+      const kind = DRAW_TOOL_KIND[draft.type];
+      const pts = draft.points.slice();
+      if (kind === "brush") {
+        paintOne(c, { type: "brush", color: draft.color, points: pts }, false);
+      } else if (kind === "path") {
+        const pp = draft.live ? pts.concat([draft.live]) : pts.slice();
+        paintOne(c, { type: "path", color: draft.color, points: pp }, true);
+      } else if (kind === "two" || kind === "tap") {
+        const pp = draft.live ? pts.concat([draft.live]) : pts.slice();
+        paintOne(c, { type: draft.type, color: draft.color, points: pp, text: draft.text || "…" }, !!draft.live);
+      }
+    }
+    c.restore();
+    // price pills on the right axis are drawn outside the clip
+    for (const d of drawings) {
+      if (d.type === "hline" || d.type === "hray") {
+        const p0 = d.points[0];
+        const y = g.priceToY(p0.p);
+        if (y >= 0 && y <= g.mainH) axisPill(y, fmtPrice(p0.p), d.color || DRAW_COLORS[0]);
+      }
+    }
+    if (draft && (draft.type === "hline" || draft.type === "hray") && draft.points.length) {
+      const y = g.priceToY(draft.points[0].p);
+      if (y >= 0 && y <= g.mainH) axisPill(y, fmtPrice(draft.points[0].p), draft.color);
+    }
+  }
 
   // DOM refs
   const $ = id => document.getElementById(id);
@@ -1746,7 +2666,6 @@
   const wrap = $("canvasWrap");
   const ohlcBar = $("ohlcBar");
   const overlayMsg = $("overlayMsg");
-  const drawHint = $("drawHint");
 
   // Formatting
   function fmtPrice(v) {
@@ -1872,16 +2791,17 @@
     render();
   }
 
+  let lastOhlcHtml = "";
   function updateOHLC(idx) {
     if (!candles.length) {
-      ohlcBar.innerHTML = "";
+      if (lastOhlcHtml !== "") { lastOhlcHtml = ""; ohlcBar.innerHTML = ""; }
       return;
     }
     const i = (idx !== null && idx >= 0 && idx < candles.length) ? idx : candles.length - 1;
     const c = candles[i];
     const cls = c[4] >= c[1] ? "up" : "down";
     const pct = c[1] ? ((c[4] - c[1]) / c[1] * 100) : 0;
-    ohlcBar.innerHTML = `
+    const html = `
       <span class="ohlc-chip">O <b class="${cls}">${fmtPrice(c[1])}</b></span>
       <span class="ohlc-chip">H <b class="${cls}">${fmtPrice(c[2])}</b></span>
       <span class="ohlc-chip">L <b class="${cls}">${fmtPrice(c[3])}</b></span>
@@ -1889,9 +2809,18 @@
       <span class="ohlc-chip"><b class="${cls}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</b></span>
       <span class="ohlc-chip">Vol <b>${fmtVol(c[5])}</b></span>
     `;
+    if (html !== lastOhlcHtml) { lastOhlcHtml = html; ohlcBar.innerHTML = html; }
+  }
+
+  // Single requestAnimationFrame scheduler: at most one canvas render per frame
+  let rafId = 0;
+  function scheduleDraw() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; render(); });
   }
 
   function render() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     const rect = wrap.getBoundingClientRect();
     const W = rect.width;
     const H = rect.height;
@@ -1908,7 +2837,7 @@
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, W, H);
 
-    if (!candles.length) return;
+    if (!candles.length) { geom = null; return; }
 
     const axisRight = 64;
     const timeH = 24;
@@ -1959,17 +2888,6 @@
         if (indData.bb.lower[i] !== null && indData.bb.lower[i] < pMin) pMin = indData.bb.lower[i];
       }
     }
-    const drawings = getDrawings(symbol);
-    for (const d of drawings) {
-      if (d.type === "hline" && isFinite(d.price)) {
-        // Keep drawings within a reasonable factor so one stray line doesn't flatten chart
-        if (d.price > pMin * 0.5 && d.price < pMax * 1.5) {
-          if (d.price < pMin) pMin = d.price;
-          if (d.price > pMax) pMax = d.price;
-        }
-      }
-    }
-
     if (!isFinite(pMin) || !isFinite(pMax) || pMin === pMax) {
       pMin = (closes[n - 1] || 1) * 0.99;
       pMax = (closes[n - 1] || 1) * 1.01;
@@ -1981,7 +2899,12 @@
     const priceToY = (p) => mainPlotTop + (pMax - p) / (pMax - pMin) * (mainPlotBottom - mainPlotTop);
     const yToPrice = (y) => pMax - (y - mainPlotTop) / (mainPlotBottom - mainPlotTop) * (pMax - pMin);
 
-    geom = { plotW, mainH, mainPlotTop, mainPlotBottom, axisRight, timeH, startIdx, endIdx, step, idxToX, xToIdx, priceToY, yToPrice };
+    geom = {
+      plotW, mainH, mainPlotTop, mainPlotBottom, axisRight, timeH, startIdx, endIdx, step,
+      idxToX, xToIdx, priceToY, yToPrice,
+      xOfT: (t) => idxToX(timeToFracIdx(t)),
+      tOfX: (x) => fracIdxToTime(x / step + startIdx - 0.5)
+    };
 
     // Gridlines (horizontal) + price axis labels
     const showGrid = !!theme.showGrid;
@@ -2149,59 +3072,8 @@
       }
     }
 
-    // Drawings
-    for (const d of drawings) {
-      if (d.type === "hline") {
-        const y = priceToY(d.price);
-        if (y >= mainPlotTop - 20 && y <= mainPlotBottom + 20) {
-          ctx.save();
-          ctx.strokeStyle = "#f5c542";
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([5, 4]);
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(plotW, y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = "#f5c542";
-          ctx.fillRect(plotW + 2, y - 9, axisRight - 4, 18);
-          ctx.fillStyle = "#131722";
-          ctx.font = "bold 10px " + MONO_FONT;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(fmtPrice(d.price), plotW + axisRight / 2, y);
-          ctx.restore();
-        }
-      } else if (d.type === "trend") {
-        const i1 = findClosestIdx(d.t1);
-        const i2 = findClosestIdx(d.t2);
-        if (i1 !== -1 && i2 !== -1) {
-          const x1 = idxToX(i1), y1 = priceToY(d.p1);
-          const x2 = idxToX(i2), y2 = priceToY(d.p2);
-          ctx.save();
-          ctx.strokeStyle = uiAccent;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-          ctx.fillStyle = uiAccent;
-          ctx.beginPath(); ctx.arc(x1, y1, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(x2, y2, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        }
-      }
-    }
-
-    // Pending trendline anchor
-    if (pendingPoint) {
-      const pi = findClosestIdx(pendingPoint.time);
-      if (pi !== -1) {
-        const px = idxToX(pi), py = priceToY(pendingPoint.price);
-        ctx.fillStyle = uiAccent;
-        ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
-      }
-    }
+    // User drawings (13 TradingView-style tools) + active draft preview
+    paintDrawings();
 
     // Current live price line + right axis badge
     const last = candles[n - 1];
@@ -2380,7 +3252,7 @@
     return best;
   }
 
-  // Pointer & touch gestures (pan, pinch zoom, crosshair, draw)
+  // Pointer & touch gestures (pan, pinch zoom, crosshair, drawing)
   const pointers = new Map();
   let lastPinchDist = null;
   let dragging = false;
@@ -2388,7 +3260,109 @@
   let dragStartShift = 0;
   let movedDist = 0;
 
+  function evtPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const g = geom;
+    return { x, y, t: g ? g.tOfX(x) : 0, p: g ? g.yToPrice(y) : 0 };
+  }
+  function inPlotArea(pt) {
+    const g = geom;
+    if (!g) return false;
+    return pt.x >= 0 && pt.x <= g.plotW && pt.y >= 0 && pt.y <= g.mainPlotBottom + 6;
+  }
+  function finishTool() {
+    drawTool = "none";
+    draft = null;
+    drawPointerId = null;
+    drawPressStart = null;
+    drawMovedDist = 0;
+    lastPathTapAt = 0;
+    updateDrawUI();
+    scheduleDraw();
+  }
+  function finishPathDraft() {
+    const pts = draft && draft.points ? draft.points.slice() : [];
+    if (pts.length >= 2) {
+      addDrawing({ id: newDrawId(), type: "path", color: (draft && draft.color) || drawColor, points: pts });
+    }
+    draft = null;
+    lastPathTapAt = 0;
+    finishTool();
+  }
+  function finalizeTwo(a, b) {
+    const tool = drawTool;
+    const color = draft && draft.color ? draft.color : drawColor;
+    if (tool === "callout") {
+      draft = { type: "callout", color, points: [{ t: a.t, p: a.p }, { t: b.t, p: b.p }], live: null, text: "…" };
+      scheduleDraw();
+      promptText({
+        title: "متن حباب توضیح",
+        placeholder: "متن توضیح را بنویسید...",
+        onOk: (txt) => {
+          draft = null;
+          addDrawing({ id: newDrawId(), type: "callout", color, points: [{ t: a.t, p: a.p }, { t: b.t, p: b.p }], text: txt });
+          finishTool();
+        },
+        onCancel: () => { draft = null; scheduleDraw(); }
+      });
+      return;
+    }
+    draft = null;
+    addDrawing({ id: newDrawId(), type: tool, color, points: [{ t: a.t, p: a.p }, { t: b.t, p: b.p }] });
+    finishTool();
+  }
+  function handleTapTool(tool, pt) {
+    const color = drawColor;
+    if (tool === "hline" || tool === "hray") {
+      addDrawing({ id: newDrawId(), type: tool, color, points: [{ t: pt.t, p: pt.p }] });
+      finishTool();
+      return;
+    }
+    if (tool === "text" || tool === "comment") {
+      draft = { type: tool, color, points: [{ t: pt.t, p: pt.p }], live: null, text: "…" };
+      scheduleDraw();
+      promptText({
+        title: tool === "text" ? "متن روی چارت" : "کامنت روی چارت",
+        placeholder: tool === "text" ? "متن مورد نظر را بنویسید..." : "کامنت خود را بنویسید...",
+        onOk: (txt) => {
+          draft = null;
+          addDrawing({ id: newDrawId(), type: tool, color, points: [{ t: pt.t, p: pt.p }], text: txt });
+          finishTool();
+        },
+        onCancel: () => { draft = null; scheduleDraw(); }
+      });
+      return;
+    }
+    finishTool();
+  }
+
   canvas.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+
+    if (drawTool !== "none") {
+      if (drawPointerId !== null) return; // one finger only while drawing
+      const pt = evtPoint(e);
+      if (!inPlotArea(pt)) return;
+      e.preventDefault();
+      const kind = DRAW_TOOL_KIND[drawTool];
+      drawPointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      drawPressStart = { x: pt.x, y: pt.y, t: pt.t, p: pt.p };
+      drawMovedDist = 0;
+      if (kind === "brush") {
+        draft = { type: "brush", color: drawColor, points: [{ t: pt.t, p: pt.p }], live: null, lastX: pt.x, lastY: pt.y };
+        scheduleDraw();
+      } else if (kind === "path") {
+        if (draft && draft.type === "path") { draft.live = { t: pt.t, p: pt.p }; scheduleDraw(); }
+      } else if (kind === "two" && draft && draft.points.length === 1) {
+        draft.live = { t: pt.t, p: pt.p };
+        scheduleDraw();
+      }
+      return;
+    }
+
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
@@ -2408,6 +3382,43 @@
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
+    if (drawTool !== "none") {
+      const kind = DRAW_TOOL_KIND[drawTool];
+      if (drawPointerId === null) {
+        // mouse hover preview between the first and second click
+        if (e.pointerType === "mouse" && draft) {
+          const pt = { x, y, t: geom.tOfX(x), p: geom.yToPrice(y) };
+          if (inPlotArea(pt)) { draft.live = { t: pt.t, p: pt.p }; scheduleDraw(); }
+        }
+        return;
+      }
+      if (e.pointerId !== drawPointerId || !drawPressStart) return;
+      const pt = { x, y, t: geom.tOfX(x), p: geom.yToPrice(y) };
+      drawMovedDist = Math.max(drawMovedDist, Math.hypot(x - drawPressStart.x, y - drawPressStart.y));
+      if (kind === "brush") {
+        if (draft && Math.hypot(x - draft.lastX, y - draft.lastY) >= 2.5) {
+          draft.points.push({ t: pt.t, p: pt.p });
+          draft.lastX = x; draft.lastY = y;
+          scheduleDraw();
+        }
+      } else if (kind === "path") {
+        if (draft && draft.type === "path") {
+          draft.live = { t: pt.t, p: pt.p };
+          scheduleDraw();
+        } else if (drawMovedDist > 6) {
+          draft = { type: "path", color: drawColor, points: [{ t: drawPressStart.t, p: drawPressStart.p }], live: { t: pt.t, p: pt.p } };
+          scheduleDraw();
+        }
+      } else if (kind === "two") {
+        if (drawMovedDist > 4) {
+          if (!draft) draft = { type: drawTool, color: drawColor, points: [{ t: drawPressStart.t, p: drawPressStart.p }], live: null };
+          draft.live = { t: pt.t, p: pt.p };
+          scheduleDraw();
+        }
+      }
+      return;
+    }
+
     if (pointers.has(e.pointerId)) {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
@@ -2418,25 +3429,25 @@
       if (lastPinchDist) {
         const ratio = lastPinchDist / dist;
         visibleCount = Math.max(15, Math.min(260, Math.round(visibleCount * ratio)));
-        render();
+        scheduleDraw();
       }
       lastPinchDist = dist;
       return;
     }
 
-    if (dragging && drawTool === "none") {
+    if (dragging) {
       const dx = e.clientX - dragStartX;
       movedDist = Math.max(movedDist, Math.abs(dx));
       if (movedDist > 4) {
         const candleDelta = Math.round(dx / geom.step);
         scrollShift = dragStartShift + candleDelta;
         crosshair = null;
-        render();
+        scheduleDraw();
       }
     } else if (e.pointerType === "mouse") {
       const idx = geom.xToIdx(x);
       crosshair = { x, y, idx };
-      render();
+      scheduleDraw();
     }
   });
 
@@ -2444,50 +3455,111 @@
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+
+    if (drawTool !== "none") {
+      if (e.pointerId !== drawPointerId) return;
+      const g = geom;
+      const kind = DRAW_TOOL_KIND[drawTool];
+      const start = drawPressStart;
+      const pt = { x, y, t: g ? g.tOfX(x) : 0, p: g ? g.yToPrice(y) : 0 };
+      drawPointerId = null;
+      drawPressStart = null;
+      if (!start || !g) { draft = null; scheduleDraw(); return; }
+      const moved = Math.hypot(pt.x - start.x, pt.y - start.y) > 6;
+      if (kind === "brush") {
+        const pts = draft ? draft.points.slice() : [];
+        const lastP = pts[pts.length - 1];
+        if (lastP) {
+          const lx = g.xOfT(lastP.t), ly = g.priceToY(lastP.p);
+          if (Math.hypot(pt.x - lx, pt.y - ly) >= 2) pts.push({ t: pt.t, p: pt.p });
+        }
+        draft = null;
+        if (pts.length >= 2) addDrawing({ id: newDrawId(), type: "brush", color: drawColor, points: pts });
+        finishTool();
+      } else if (kind === "path") {
+        const now = performance.now();
+        if (!draft || draft.type !== "path") draft = { type: "path", color: drawColor, points: [], live: null };
+        const pts = draft.points;
+        const lastP = pts[pts.length - 1];
+        let isDouble = false;
+        if (pts.length >= 2 && lastP) {
+          const lx = g.xOfT(lastP.t), ly = g.priceToY(lastP.p);
+          isDouble = (now - lastPathTapAt < 340) && Math.hypot(pt.x - lx, pt.y - ly) < 22;
+        }
+        if (isDouble) {
+          finishPathDraft();
+        } else {
+          if (moved) {
+            const tail = pts[pts.length - 1];
+            const dupStart = tail && Math.hypot(g.xOfT(tail.t) - start.x, g.priceToY(tail.p) - start.y) <= 2;
+            if (!dupStart) pts.push({ t: start.t, p: start.p });
+          }
+          pts.push({ t: pt.t, p: pt.p });
+          draft.live = null;
+          lastPathTapAt = now;
+          updateDrawUI();
+          scheduleDraw();
+        }
+      } else if (kind === "two") {
+        if (moved) {
+          finalizeTwo({ t: start.t, p: start.p }, { t: pt.t, p: pt.p });
+        } else if (draft && draft.points.length === 1) {
+          finalizeTwo(draft.points[0], { t: pt.t, p: pt.p });
+        } else {
+          draft = { type: drawTool, color: drawColor, points: [{ t: pt.t, p: pt.p }], live: null };
+          lastPathTapAt = 0;
+          updateDrawUI();
+          scheduleDraw();
+        }
+      } else if (kind === "tap") {
+        if (!moved && inPlotArea(pt)) handleTapTool(drawTool, pt);
+      }
+      return;
+    }
+
     pointers.delete(e.pointerId);
     if (pointers.size < 2) lastPinchDist = null;
 
     if (movedDist < 6 && geom && x <= geom.plotW && y >= geom.mainPlotTop && y <= geom.mainPlotBottom) {
       const idx = Math.max(0, Math.min(candles.length - 1, geom.xToIdx(x)));
-      const price = geom.yToPrice(y);
-      if (drawTool === "hline") {
-        const list = getDrawings(symbol);
-        list.push({ type: "hline", price });
-        setDrawings(symbol, list);
-        drawTool = "none";
-        updateDrawUI();
-        render();
-      } else if (drawTool === "trend") {
-        if (!pendingPoint) {
-          pendingPoint = { time: candles[idx][0], price };
-          updateDrawUI();
-          render();
-        } else {
-          const list = getDrawings(symbol);
-          list.push({ type: "trend", t1: pendingPoint.time, p1: pendingPoint.price, t2: candles[idx][0], p2: price });
-          setDrawings(symbol, list);
-          pendingPoint = null;
-          drawTool = "none";
-          updateDrawUI();
-          render();
-        }
-      } else {
-        crosshair = { x, y, idx };
-        render();
-      }
+      crosshair = { x, y, idx };
+      scheduleDraw();
     }
     dragging = false;
   });
 
+  canvas.addEventListener("pointercancel", e => {
+    if (drawTool !== "none") {
+      if (e.pointerId !== drawPointerId) return;
+      const kind = DRAW_TOOL_KIND[drawTool];
+      drawPointerId = null;
+      drawPressStart = null;
+      if (kind === "brush" && draft && draft.points.length >= 2) {
+        const pts = draft.points.slice();
+        draft = null;
+        addDrawing({ id: newDrawId(), type: "brush", color: drawColor, points: pts });
+        finishTool();
+      } else {
+        scheduleDraw();
+      }
+      return;
+    }
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastPinchDist = null;
+    dragging = false;
+  });
+
   canvas.addEventListener("pointerleave", () => {
-    if (!dragging) { crosshair = null; render(); }
+    if (drawTool !== "none") return;
+    if (!dragging) { crosshair = null; scheduleDraw(); }
   });
 
   canvas.addEventListener("wheel", e => {
     e.preventDefault();
+    if (drawTool !== "none") return;
     const factor = e.deltaY > 0 ? 1.14 : 0.88;
     visibleCount = Math.max(15, Math.min(260, Math.round(visibleCount * factor)));
-    render();
+    scheduleDraw();
   }, { passive: false });
 
   // API Fetching (Binance public REST API directly)
@@ -2512,15 +3584,42 @@
     };
   }
 
+  // Aggregate lower-timeframe klines into UTC-aligned buckets (3h is not a native Binance interval)
+  function aggregateKlines(rows, factor, baseMs) {
+    const bucketMs = factor * baseMs;
+    const out = [];
+    let cur = null;
+    for (const k of rows) {
+      const b = Math.floor(k[0] / bucketMs) * bucketMs;
+      if (!cur || cur.t !== b) {
+        cur = { t: b, o: k[1], h: k[2], l: k[3], c: k[4], v: k[5], n: 1 };
+        out.push(cur);
+      } else {
+        if (k[2] > cur.h) cur.h = k[2];
+        if (k[3] < cur.l) cur.l = k[3];
+        cur.c = k[4];
+        cur.v += k[5];
+        cur.n++;
+      }
+    }
+    // drop a leading partial bucket (its open/high/low would not cover the full 3h window)
+    while (out.length > 1 && out[0].n < factor) out.shift();
+    return out.map(x => [x.t, x.o, x.h, x.l, x.c, x.v]);
+  }
+
   async function loadChart(showSpinner = false) {
     const reqSymbol = symbol;
     const reqInterval = interval;
+    const wantBars = 260;
+    const agg = AGG_TF[reqInterval] || null;
+    const fetchIv = agg ? agg.base : reqInterval;
+    const reqLimit = agg ? Math.min(1000, wantBars * agg.factor + agg.factor) : wantBars;
     if (showSpinner) {
       overlayMsg.textContent = "در حال دریافت دیتای زنده...";
       overlayMsg.classList.remove("hidden");
     }
     try {
-      const klRes = await apiGet(`/klines?symbol=${encodeURIComponent(reqSymbol)}&interval=${encodeURIComponent(reqInterval)}&limit=260`);
+      const klRes = await apiGet(`/klines?symbol=${encodeURIComponent(reqSymbol)}&interval=${encodeURIComponent(fetchIv)}&limit=${reqLimit}`);
       const klData = await klRes.json();
       if (!klRes.ok || !Array.isArray(klData)) {
         throw new Error((klData && klData.msg) || "خطا در دریافت چارت");
@@ -2533,7 +3632,10 @@
       // A newer request may have replaced this one while awaiting
       if (reqSymbol !== symbol || reqInterval !== interval) return;
 
-      candles = klData.map(k => [Number(k[0]), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5])]);
+      let bars = klData.map(k => [Number(k[0]), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5])]);
+      if (agg) bars = aggregateKlines(bars, agg.factor, agg.baseMs);
+      if (bars.length > wantBars) bars = bars.slice(bars.length - wantBars);
+      candles = bars;
       const last = candles.length ? candles[candles.length - 1] : null;
       if (tk && !tk.code && tk.symbol) {
         const n = normalizeTicker(tk);
@@ -2813,7 +3915,9 @@
         lsSet("tv_symbol", symbol);
         scrollShift = 0;
         crosshair = null;
-        pendingPoint = null;
+        if (drawTool !== "none") finishTool();
+        draft = null;
+        loadDrawings(symbol);
         closeSheets();
         renderWatchlists(currentSearchQuery);
         loadChart(true);
@@ -2838,20 +3942,155 @@
   }
 
   function updateDrawUI() {
-    document.querySelectorAll("#drawGrid [data-tool]").forEach(btn => {
+    document.querySelectorAll("#drawGroups [data-tool], #favRow [data-tool]").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.tool === drawTool);
     });
-    if (drawTool === "hline") {
-      drawHint.textContent = "روی چارت بزنید تا خط افقی رسم شود";
-      drawHint.classList.remove("hidden");
-    } else if (drawTool === "trend") {
-      drawHint.textContent = pendingPoint ? "نقطه دوم خط روند را بزنید" : "نقطه اول خط روند را بزنید";
-      drawHint.classList.remove("hidden");
-    } else {
-      drawHint.classList.add("hidden");
+    const ws = $("canvasWrap");
+    if (ws) ws.classList.toggle("drawing", drawTool !== "none");
+    const hud = $("drawHud");
+    if (hud) {
+      if (drawTool === "none") {
+        hud.classList.add("hidden");
+      } else {
+        const def = DRAW_TOOL_MAP[drawTool];
+        hud.classList.remove("hidden");
+        $("hudToolName").textContent = def ? def.name : "";
+        $("hudToolIcon").innerHTML = def ? def.icon : "";
+        let hint = DRAW_HINTS[drawTool] || "";
+        if (drawTool === "path" && draft && draft.points.length >= 1) {
+          hint = draft.points.length >= 2 ? `مسیر با ${draft.points.length} نقطه — دوبار بزنید یا ✓ تا تمام شود` : "نقطه بعدی را بزنید؛ دوبار بزنید یا ✓ تا تمام شود";
+        } else if (drawTool !== "path" && DRAW_TOOL_KIND[drawTool] === "two" && draft && draft.points.length === 1) {
+          hint = "حالا نقطه دوم را بزنید یا بکشید";
+        }
+        $("hudHint").textContent = hint;
+        hud.querySelectorAll("[data-draw-color]").forEach(b => b.classList.toggle("active", String(b.dataset.drawColor).toLowerCase() === String(drawColor).toLowerCase()));
+        const doneBtn = $("hudDoneBtn");
+        if (doneBtn) doneBtn.textContent = (drawTool === "path" && draft && draft.points.length >= 2) ? "اتمام ✓" : "✓";
+      }
     }
-    $("btnOpenDraw").classList.toggle("active", drawTool !== "none");
+    const trig = $("btnOpenDraw");
+    if (trig) {
+      const sd = $("sheetDraw");
+      const open = !!(sd && sd.classList.contains("open"));
+      trig.classList.toggle("active", drawTool !== "none" || open);
+    }
   }
+
+  // ---------- Drawing sheet UI (grouped grid + star favourites + drawing list) ----------
+  const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>';
+
+  function drawCardHTML(t, compact) {
+    const fav = drawFavs.indexOf(t.id) !== -1;
+    if (compact) {
+      return `<button class="draw-fav-chip${drawTool === t.id ? " active" : ""}" data-tool="${t.id}" type="button" title="${escHtml(t.en)}"><span class="dfc-ico">${t.icon}</span>${escHtml(t.name)}</button>`;
+    }
+    return `<div class="draw-item">
+      <button class="draw-card${drawTool === t.id ? " active" : ""}" data-tool="${t.id}" type="button" title="${escHtml(t.name)} — ${escHtml(t.en)}">
+        <span class="draw-ico" aria-hidden="true">${t.icon}</span>
+        <span class="draw-name">${escHtml(t.name)}</span>
+        <span class="draw-en">${escHtml(t.en)}</span>
+      </button>
+      <button class="draw-star${fav ? " on" : ""}" data-star="${t.id}" type="button" aria-label="علاقه‌مندی ${escHtml(t.name)}" aria-pressed="${fav}">${STAR_SVG}</button>
+    </div>`;
+  }
+
+  function renderDrawSheet() {
+    const favList = DRAW_TOOL_DEFS.filter(t => drawFavs.indexOf(t.id) !== -1);
+    const favSec = $("favSection");
+    if (favSec) {
+      if (favList.length) {
+        favSec.style.display = "";
+        $("favRow").innerHTML = favList.map(t => drawCardHTML(t, true)).join("");
+      } else {
+        favSec.style.display = "none";
+        $("favRow").innerHTML = "";
+      }
+    }
+    const groups = $("drawGroups");
+    if (groups) {
+      groups.innerHTML = DRAW_GROUPS.map(gr => {
+        const tools = DRAW_TOOL_DEFS.filter(t => t.group === gr.id);
+        if (!tools.length) return "";
+        return `<div class="draw-group"><div class="set-title">${gr.title}</div><div class="draw-grid${gr.quick ? " quick" : ""}">${tools.map(t => drawCardHTML(t, false)).join("")}</div></div>`;
+      }).join("");
+    }
+    updateDrawUI();
+    renderDrawList();
+  }
+
+  function drawingSummary(d) {
+    const pts = d.points || [];
+    const p0 = pts[0] ? pts[0].p : null;
+    switch (d.type) {
+      case "hline": case "hray": return p0 != null ? fmtPrice(p0) : "";
+      case "dateRange": return pts.length >= 2 ? fmtDur(Math.abs(pts[1].t - pts[0].t)) : "";
+      case "infoline": return pts.length >= 2 ? fmtSignedPrice(pts[1].p - pts[0].p) : "";
+      case "priceRange": return pts.length >= 2 ? fmtSignedPrice(pts[1].p - pts[0].p) : "";
+      case "text": case "comment": case "callout": return "«" + String(d.text || "").slice(0, 14) + "»";
+      case "brush": case "path": return pts.length + " نقطه";
+      default: return "";
+    }
+  }
+
+  function renderDrawList() {
+    const list = $("drawList");
+    if (!list) return;
+    const cnt = $("drawCountLabel");
+    if (cnt) cnt.textContent = drawings.length ? `${drawings.length} رسم فعال روی ${drawingsSymbol || symbol}` : "خالی";
+    const undoBtn = $("btnUndoDraw");
+    if (undoBtn) undoBtn.disabled = !drawings.length;
+    if (!drawings.length) {
+      list.innerHTML = `<div class="draw-empty">هنوز رسمی روی ${escHtml(drawingsSymbol || symbol)} ثبت نشده است.</div>`;
+      return;
+    }
+    list.innerHTML = drawings.map((d, i) => {
+      const def = DRAW_TOOL_MAP[d.type];
+      const col = d.color || DRAW_COLORS[0];
+      return `<div class="draw-row">
+        <span class="dr-dot" style="background:${col};color:${col}"></span>
+        <span class="dr-name">${def ? def.name : d.type}</span>
+        <span class="dr-meta">${escHtml(drawingSummary(d))}</span>
+        <button class="dr-del" data-draw-del="${i}" type="button" aria-label="حذف">✕</button>
+      </div>`;
+    }).join("");
+  }
+
+  // ---------- Inline text prompt card (Text / Callout / Comment) ----------
+  let tpCallback = null;
+  function promptText(opts) {
+    const wrapEl = $("textPrompt");
+    if (!wrapEl) return;
+    $("tpTitle").textContent = opts.title || "";
+    const inp = $("tpInput");
+    inp.value = opts.initial || "";
+    inp.placeholder = opts.placeholder || "";
+    tpCallback = opts;
+    wrapEl.classList.add("open");
+    setTimeout(() => { try { inp.focus(); } catch (e) {} }, 80);
+  }
+  function closePrompt(ok) {
+    const cb = tpCallback;
+    tpCallback = null;
+    const wrapEl = $("textPrompt");
+    if (wrapEl) wrapEl.classList.remove("open");
+    if (!cb) return;
+    if (ok) {
+      const v = ($("tpInput").value || "").trim();
+      if (!v) { if (cb.onCancel) cb.onCancel(); return; }
+      if (cb.onOk) cb.onOk(v);
+    } else if (cb.onCancel) cb.onCancel();
+  }
+  (function bindTextPrompt() {
+    const wrapEl = $("textPrompt");
+    if (!wrapEl) return;
+    $("tpOk").addEventListener("click", () => closePrompt(true));
+    $("tpCancel").addEventListener("click", () => closePrompt(false));
+    wrapEl.addEventListener("click", e => { if (e.target === wrapEl) closePrompt(false); });
+    $("tpInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); closePrompt(true); }
+      else if (e.key === "Escape") { e.preventDefault(); closePrompt(false); }
+    });
+  })();
 
   // Sheets
   const SHEET_TRIGGERS = {
@@ -2884,8 +4123,21 @@
     if (TG && TG.BackButton) { try { TG.BackButton.hide(); } catch (e) {} }
   }
   if (TG && TG.BackButton) {
-    try { TG.BackButton.onClick(() => closeSheets()); } catch (e) {}
+    try {
+      TG.BackButton.onClick(() => {
+        const anyOpen = document.querySelector(".sheet.open");
+        if (!anyOpen && drawTool !== "none") { draft = null; finishTool(); return; }
+        closeSheets();
+      });
+    } catch (e) {}
   }
+  // Escape exits drawing mode (desktop keyboard)
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const tp = $("textPrompt");
+    if (tp && tp.classList.contains("open")) return;
+    if (drawTool !== "none") { draft = null; finishTool(); }
+  });
   $("backdrop").addEventListener("click", closeSheets);
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
 
@@ -2893,7 +4145,7 @@
   $("openWatchlistTop").addEventListener("click", () => { openSheet("sheetWatchlist"); loadTickers(); });
   $("btnOpenWl").addEventListener("click", () => { openSheet("sheetWatchlist"); loadTickers(); });
   $("btnOpenInd").addEventListener("click", () => { renderIndicatorsUI(); openSheet("sheetIndicators"); });
-  $("btnOpenDraw").addEventListener("click", () => { updateDrawUI(); openSheet("sheetDraw"); });
+  $("btnOpenDraw").addEventListener("click", () => { renderDrawSheet(); openSheet("sheetDraw"); });
   $("btnOpenStats").addEventListener("click", () => { updateHeader(); openSheet("sheetStats"); });
   $("btnOpenSettings").addEventListener("click", () => { renderSettingsUI(); openSheet("sheetSettings"); });
 
@@ -2906,31 +4158,38 @@
 
   $("btnZoomIn").addEventListener("click", () => {
     visibleCount = Math.max(15, Math.round(visibleCount * 0.78));
-    render();
+    scheduleDraw();
   });
   $("btnZoomOut").addEventListener("click", () => {
     visibleCount = Math.min(260, Math.round(visibleCount * 1.28));
-    render();
+    scheduleDraw();
+  });
+  $("btnResetZoom").addEventListener("click", () => {
+    visibleCount = 90;
+    scrollShift = 0;
+    crosshair = null;
+    scheduleDraw();
   });
 
   $("tfStrip").addEventListener("click", e => {
     const tfBtn = e.target.closest("[data-tf]");
-    if (tfBtn) {
-      interval = tfBtn.dataset.tf;
-      lsSet("tv_interval", interval);
-      document.querySelectorAll("[data-tf]").forEach(b => b.classList.toggle("active", b.dataset.tf === interval));
-      scrollShift = 0;
-      crosshair = null;
-      loadChart(true);
-      return;
-    }
+    if (!tfBtn) return;
+    interval = tfBtn.dataset.tf;
+    lsSet("tv_interval", interval);
+    document.querySelectorAll("[data-tf]").forEach(b => b.classList.toggle("active", b.dataset.tf === interval));
+    if (tfBtn.scrollIntoView) { try { tfBtn.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); } catch (err) {} }
+    scrollShift = 0;
+    crosshair = null;
+    loadChart(true);
+  });
+
+  $("typeStrip").addEventListener("click", e => {
     const ctBtn = e.target.closest("[data-ctype]");
-    if (ctBtn) {
-      chartType = ctBtn.dataset.ctype;
-      lsSet("tv_chartType", chartType);
-      document.querySelectorAll("[data-ctype]").forEach(b => b.classList.toggle("active", b.dataset.ctype === chartType));
-      render();
-    }
+    if (!ctBtn) return;
+    chartType = ctBtn.dataset.ctype;
+    lsSet("tv_chartType", chartType);
+    document.querySelectorAll("[data-ctype]").forEach(b => b.classList.toggle("active", b.dataset.ctype === chartType));
+    scheduleDraw();
   });
 
   $("sheetIndicators").addEventListener("click", e => {
@@ -2948,31 +4207,111 @@
     render();
   });
 
-  $("drawGrid").addEventListener("click", e => {
+  $("sheetDraw").addEventListener("click", e => {
+    const starBtn = e.target.closest("[data-star]");
+    if (starBtn) {
+      e.stopPropagation();
+      const id = starBtn.dataset.star;
+      if (DRAW_TOOL_MAP[id]) {
+        if (drawFavs.indexOf(id) !== -1) drawFavs = drawFavs.filter(x => x !== id);
+        else drawFavs.push(id);
+        lsSet(DRAW_FAVS_KEY, drawFavs);
+        renderDrawSheet();
+      }
+      return;
+    }
+    const delBtn = e.target.closest("[data-draw-del]");
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.drawDel);
+      if (idx >= 0 && idx < drawings.length) {
+        drawings.splice(idx, 1);
+        saveDrawings();
+        renderDrawList();
+        scheduleDraw();
+      }
+      return;
+    }
+    if (e.target.closest("#btnUndoDraw")) {
+      if (drawings.length) {
+        drawings.pop();
+        saveDrawings();
+        renderDrawList();
+        scheduleDraw();
+      }
+      return;
+    }
+    if (e.target.closest("#btnClearDrawings")) {
+      drawings = [];
+      saveDrawings();
+      draft = null;
+      renderDrawList();
+      updateDrawUI();
+      scheduleDraw();
+      return;
+    }
     const btn = e.target.closest("[data-tool]");
     if (!btn) return;
     const t = btn.dataset.tool;
-    if (t === "undo") {
-      const list = getDrawings(symbol);
-      list.pop();
-      setDrawings(symbol, list);
-      render();
-      return;
+    if (!DRAW_TOOL_MAP[t]) return;
+    if (drawTool === t) {
+      drawTool = "none";
+      draft = null;
+    } else {
+      drawTool = t;
+      draft = null;
+      lastPathTapAt = 0;
     }
-    drawTool = t;
-    pendingPoint = null;
     updateDrawUI();
-    closeSheets();
-    render();
+    if (drawTool !== "none") {
+      closeSheets();
+      const trig = $("btnOpenDraw");
+      if (trig) trig.classList.add("active");
+    }
+    scheduleDraw();
   });
 
-  $("btnClearDrawings").addEventListener("click", () => {
-    setDrawings(symbol, []);
-    pendingPoint = null;
-    drawTool = "none";
-    updateDrawUI();
-    closeSheets();
-    render();
+  $("drawHud").addEventListener("click", e => {
+    const colorBtn = e.target.closest("[data-draw-color]");
+    if (colorBtn) {
+      drawColor = colorBtn.dataset.drawColor;
+      lsSet(DRAW_COLOR_KEY, drawColor);
+      if (draft) draft.color = drawColor;
+      updateDrawUI();
+      scheduleDraw();
+      return;
+    }
+    const act = e.target.closest("[data-hud]");
+    if (!act) return;
+    const a = act.dataset.hud;
+    if (a === "undo") {
+      if (draft && draft.points && draft.points.length) {
+        if (draft.type === "path") {
+          draft.points.pop();
+          if (!draft.points.length) draft = null;
+          lastPathTapAt = 0;
+        } else {
+          draft = null;
+        }
+        updateDrawUI();
+        scheduleDraw();
+      } else if (!draft && drawings.length) {
+        drawings.pop();
+        saveDrawings();
+        renderDrawList();
+        scheduleDraw();
+      }
+      return;
+    }
+    if (a === "done") {
+      if (drawTool === "path" && draft && draft.points.length >= 2) { finishPathDraft(); return; }
+      draft = null;
+      finishTool();
+      return;
+    }
+    if (a === "exit") {
+      draft = null;
+      finishTool();
+    }
   });
 
   $("searchDesktop").addEventListener("input", e => handleSearchInput(e.target.value));
@@ -2996,9 +4335,13 @@
   bindAppearanceControls();
   renderWatchlists();
   renderIndicatorsUI();
+  loadDrawings(symbol);
+  renderDrawSheet();
   updateDrawUI();
   resizeCanvas();
   applyAppearance();
+  const activeTfBtn = document.querySelector("[data-tf].active");
+  if (activeTfBtn && activeTfBtn.scrollIntoView) { try { activeTfBtn.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {} }
   loadChart(true);
   loadTickers();
 
