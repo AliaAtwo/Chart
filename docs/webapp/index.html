@@ -2130,6 +2130,7 @@
     { key: "ema200", label: "EMA 200", color: "#ab47bc" },
     { key: "sma20", label: "SMA 20", color: "#80cbc4" },
     { key: "bb", label: "Bollinger (20,2)", color: "#5c6bc0" },
+    { key: "ichimoku", label: "ایچیموکو (Ichimoku 9/26/52)", color: "#38bdf8" },
     { key: "vol", label: "Volume", color: "#26a69a" },
   ];
 
@@ -3343,6 +3344,34 @@
     return { macdLine, sigLine, hist };
   }
 
+  // Ichimoku Cloud (9, 26, 52, displacement 26)
+  function calcIchimoku(highs, lows, closes, tenkanP = 9, kijunP = 26, senkouBP = 52, disp = 26) {
+    const n = closes.length;
+    const tenkan = new Array(n).fill(null);
+    const kijun = new Array(n).fill(null);
+    const spanA = new Array(n).fill(null);
+    const spanB = new Array(n).fill(null);
+    const chikou = new Array(n).fill(null);
+    const mid = (i, period) => {
+      if (i < period - 1) return null;
+      let hi = -Infinity, lo = Infinity;
+      for (let j = i - period + 1; j <= i; j++) {
+        if (highs[j] > hi) hi = highs[j];
+        if (lows[j] < lo) lo = lows[j];
+      }
+      return (hi + lo) / 2;
+    };
+    for (let i = tenkanP - 1; i < n; i++) tenkan[i] = mid(i, tenkanP);
+    for (let i = kijunP - 1; i < n; i++) kijun[i] = mid(i, kijunP);
+    for (let i = 0; i < n; i++) {
+      if (tenkan[i] !== null && kijun[i] !== null) spanA[i] = (tenkan[i] + kijun[i]) / 2;
+    }
+    for (let i = senkouBP - 1; i < n; i++) spanB[i] = mid(i, senkouBP);
+    // Chikou Span: close plotted 26 bars back (display index i shows close[i + disp])
+    for (let i = 0; i + disp < n; i++) chikou[i] = closes[i + disp];
+    return { tenkan, kijun, spanA, spanB, chikou, disp, tenkanP, kijunP, senkouBP };
+  }
+
   // Layout geometry cache for interaction
   let geom = null;
 
@@ -4068,6 +4097,8 @@
     const xToIdx = (x) => Math.round(x / step + startIdx - 0.5);
 
     const closes = candles.map(c => c[4]);
+    const highs = candles.map(c => c[2]);
+    const lows = candles.map(c => c[3]);
 
     // Precompute indicators
     const indData = {};
@@ -4077,6 +4108,7 @@
     if (activeInds.ema200) indData.ema200 = calcEMA(closes, 200);
     if (activeInds.sma20) indData.sma20 = calcSMA(closes, 20);
     if (activeInds.bb) indData.bb = calcBB(closes, 20, 2);
+    if (activeInds.ichimoku && !isDerivedNonTime) indData.ichimoku = calcIchimoku(highs, lows, closes);
 
     // Derived series for special chart types (Heikin Ashi, Renko, Line break, Kagi, PnF, Range)
     const derived = getChartDerived(chartType);
@@ -4141,6 +4173,28 @@
             if (pt.p < pMin) pMin = pt.p;
             if (pt.p > pMax) pMax = pt.p;
           }
+        }
+      }
+      // Ichimoku: visible lines + cloud (including displaced future cloud) extend the range softly,
+      // capped at half the candle span per side so candles never get squished into a thin strip.
+      if (indData.ichimoku) {
+        const ich = indData.ichimoku;
+        const visEnd = Math.min(n - 1 + ich.disp, startIdx + vis - 1);
+        let eMin = Infinity, eMax = -Infinity;
+        const consider = v => { if (v !== null && v !== undefined && isFinite(v)) { if (v < eMin) eMin = v; if (v > eMax) eMax = v; } };
+        for (let i = Math.max(0, startIdx); i <= Math.min(rawLast, n - 1); i++) {
+          consider(ich.tenkan[i]); consider(ich.kijun[i]); consider(ich.chikou[i]);
+        }
+        for (let j = Math.max(0, startIdx); j <= visEnd; j++) {
+          const k = j - ich.disp;
+          if (k >= 0 && k < n) { consider(ich.spanA[k]); consider(ich.spanB[k]); }
+        }
+        if (isFinite(eMin) && isFinite(eMax)) {
+          const span = Math.max(1e-12, pMax - pMin);
+          const softLo = Math.max(eMin, pMin - span * 0.5);
+          const softHi = Math.min(eMax, pMax + span * 0.5);
+          if (softLo < pMin) pMin = softLo;
+          if (softHi > pMax) pMax = softHi;
         }
       }
     }
@@ -4293,6 +4347,11 @@
       ctx.restore();
     }
 
+    // Ichimoku Kumo cloud (behind candles): green when Senkou A >= Senkou B, red otherwise
+    if (!isDerivedNonTime && indData.ichimoku) {
+      paintIchimokuCloud(indData.ichimoku, startIdx, startIdx + vis - 1, n, idxToX, priceToY);
+    }
+
     // Main Price Series (all 21 TradingView chart types)
     paintMainSeries(chartType, {
       src: candles, startIdx, rawLast, idxToX, xToIdx, priceToY, yToPrice, mainPlotTop, mainPlotBottom,
@@ -4306,6 +4365,11 @@
           drawLineSeries(indData[def.key], def.color, 1.4, startIdx, endIdx, idxToX, priceToY);
         }
       }
+    }
+
+    // Ichimoku lines: Tenkan, Kijun, displaced Senkou A/B (+26) and Chikou (−26)
+    if (!isDerivedNonTime && indData.ichimoku) {
+      paintIchimokuLines(indData.ichimoku, startIdx, Math.min(endIdx, n - 1), startIdx + vis - 1, n, idxToX, priceToY);
     }
 
     // User drawings (13 TradingView-style tools) + active draft preview
@@ -4473,6 +4537,55 @@
     }
 
     updateOHLC(crosshair ? crosshair.idx : null);
+  }
+
+  // Ichimoku Kumo cloud fill: one quad per bar pair so color can switch at A/B crossovers
+  function paintIchimokuCloud(ich, startIdx, plotEndIdx, n, idxToX, priceToY) {
+    const disp = ich.disp;
+    const jStart = Math.max(disp, startIdx);
+    const jEnd = Math.min(n - 1 + disp, plotEndIdx);
+    ctx.save();
+    let prev = null;
+    for (let j = jStart; j <= jEnd; j++) {
+      const k = j - disp;
+      const a = (k >= 0 && k < n) ? ich.spanA[k] : null;
+      const b = (k >= 0 && k < n) ? ich.spanB[k] : null;
+      const cur = (a !== null && b !== null && isFinite(a) && isFinite(b))
+        ? { x: idxToX(j), a, b } : null;
+      if (cur && prev) {
+        ctx.beginPath();
+        ctx.moveTo(prev.x, priceToY(prev.a));
+        ctx.lineTo(cur.x, priceToY(cur.a));
+        ctx.lineTo(cur.x, priceToY(cur.b));
+        ctx.lineTo(prev.x, priceToY(prev.b));
+        ctx.closePath();
+        const bullish = (prev.a + cur.a) >= (prev.b + cur.b);
+        ctx.fillStyle = bullish ? "rgba(38, 166, 154, 0.14)" : "rgba(239, 83, 80, 0.14)";
+        ctx.fill();
+      }
+      prev = cur;
+    }
+    ctx.restore();
+  }
+
+  function paintIchimokuLines(ich, startIdx, lastBar, plotEndIdx, n, idxToX, priceToY) {
+    const disp = ich.disp;
+    // Tenkan-sen (cyan) & Kijun-sen (orange) on current bars
+    drawLineSeries(ich.tenkan, "#38BDF8", 1.15, startIdx, lastBar, idxToX, priceToY);
+    drawLineSeries(ich.kijun, "#F97316", 1.15, startIdx, lastBar, idxToX, priceToY);
+    // Senkou Span A/B plotted +26 bars forward into the future space (up to the right plot edge)
+    const len = n + disp;
+    const spanA = new Array(len).fill(null);
+    const spanB = new Array(len).fill(null);
+    for (let k = 0; k < n; k++) {
+      if (ich.spanA[k] !== null && ich.spanA[k] !== undefined) spanA[k + disp] = ich.spanA[k];
+      if (ich.spanB[k] !== null && ich.spanB[k] !== undefined) spanB[k + disp] = ich.spanB[k];
+    }
+    const spanEnd = Math.min(n - 1 + disp, plotEndIdx);
+    drawLineSeries(spanA, "rgba(38, 166, 154, 0.88)", 1.05, startIdx, spanEnd, idxToX, priceToY);
+    drawLineSeries(spanB, "rgba(239, 83, 80, 0.88)", 1.05, startIdx, spanEnd, idxToX, priceToY);
+    // Chikou Span plotted −26 bars back (muted purple)
+    drawLineSeries(ich.chikou, "#A78BFA", 1.05, startIdx, lastBar, idxToX, priceToY);
   }
 
   function drawLineSeries(arr, color, width, startIdx, endIdx, idxToX, yFn) {
