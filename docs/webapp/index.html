@@ -1,29 +1,77 @@
 <!DOCTYPE html>
-<html lang="fa" data-wide>
+<html lang="fa" dir="rtl" data-wide data-ui="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#131722">
-<title>پیکل چارت | مینی‌اپ تلگرام</title>
+<meta name="theme-color" content="#0b0c10">
+<meta name="application-name" content="Bullet Chart">
+<meta name="apple-mobile-web-app-title" content="Bullet Chart">
+<title>Bullet Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: #131722;
-    --panel: #1e222d;
-    --panel-2: #181c27;
-    --border: #2a2e39;
-    --text: #d1d4dc;
-    --muted: #868993;
-    --bull: #26a69a;
-    --bear: #ef5350;
-    --accent: #2962ff;
-    --accent-soft: rgba(41, 98, 255, 0.16);
-    --yellow: #f5c542;
-    --purple: #ab47bc;
-    --cyan: #26c6da;
-    --orange: #ff9800;
-    --font-ui: "Pretendard", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-ui: "Vazirmatn", "IRANSansX", "Segoe UI", Tahoma, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* theme-driven chart colors (updated live from Appearance settings) */
+    --bg: #0b0c10;
+    --bull: #e5b84b;
+    --bear: #e05260;
+    --grid: #1c2030;
+    --axis: #9aa3b8;
+    --live-line: #e5b84b;
+  }
+
+  html[data-ui="dark"] {
+    color-scheme: dark;
+    --text: #edf0f9;
+    --text-strong: #ffffff;
+    --muted: #8a92a8;
+    --surface: rgba(16, 19, 29, 0.78);
+    --surface-solid: #10131d;
+    --surface-2: rgba(255, 255, 255, 0.055);
+    --surface-3: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.17);
+    --glass-hi: rgba(255, 255, 255, 0.11);
+    --glass-lo: rgba(255, 255, 255, 0.025);
+    --dock-bg: rgba(11, 13, 21, 0.78);
+    --sheet-bg: #12151f;
+    --input-bg: rgba(255, 255, 255, 0.065);
+    --overlay: rgba(9, 11, 18, 0.62);
+    --accent: #6d93ff;
+    --accent-rgb: 109, 147, 255;
+    --accent-soft: rgba(109, 147, 255, 0.20);
+    --warn: #f5c542;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  }
+
+  html[data-ui="light"] {
+    color-scheme: light;
+    --text: #131b2c;
+    --text-strong: #0a1020;
+    --muted: #5f6a80;
+    --surface: rgba(255, 255, 255, 0.82);
+    --surface-solid: #ffffff;
+    --surface-2: rgba(15, 23, 42, 0.05);
+    --surface-3: rgba(15, 23, 42, 0.09);
+    --border: rgba(15, 23, 42, 0.11);
+    --border-strong: rgba(15, 23, 42, 0.20);
+    --glass-hi: rgba(255, 255, 255, 0.92);
+    --glass-lo: rgba(255, 255, 255, 0.58);
+    --dock-bg: rgba(255, 255, 255, 0.82);
+    --sheet-bg: #ffffff;
+    --input-bg: rgba(15, 23, 42, 0.055);
+    --overlay: rgba(255, 255, 255, 0.78);
+    --accent: #2563eb;
+    --accent-rgb: 37, 99, 235;
+    --accent-soft: rgba(37, 99, 235, 0.14);
+    --warn: #b45309;
+    --shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    --glass-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
   }
 
   * {
@@ -43,55 +91,80 @@
     overscroll-behavior: none;
   }
 
+  button, input {
+    font-family: inherit;
+  }
+
   .app {
     display: flex;
     flex-direction: column;
     height: 100dvh;
     width: 100%;
     padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+    position: relative;
+    min-width: 0;
   }
 
-  /* Header */
+  /* ---------- Header ---------- */
   .topbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
-    padding: 6px 10px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
+    padding: 8px 10px 6px;
     flex-shrink: 0;
-    min-height: 54px;
+    min-height: 56px;
+    min-width: 0;
+    position: relative;
+    z-index: 5;
   }
 
   .sym-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 10px;
-    padding: 6px 10px;
     min-height: 44px;
+    padding: 6px 12px 6px 9px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, var(--glass-hi), var(--glass-lo));
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    color: var(--text);
     cursor: pointer;
-    font-family: var(--font-ui);
+    direction: ltr;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .sym-btn:active { background: #262b38; }
-
+  .sym-btn:active {
+    transform: scale(0.96);
+    border-color: rgba(var(--accent-rgb), 0.55);
+  }
+  .sym-orb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #fff6d8 0%, var(--bull) 42%, var(--bear) 100%);
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.45), 0 0 6px var(--bull);
+    flex-shrink: 0;
+  }
   .sym-name {
     font-weight: 700;
     font-size: 15px;
     letter-spacing: 0.2px;
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
   .sym-badge {
-    font-size: 10px;
-    color: var(--muted);
-    background: #2a2e39;
-    padding: 2px 5px;
-    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-strong);
+    background: rgba(var(--accent-rgb), 0.22);
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    padding: 2px 6px;
+    border-radius: 7px;
+    line-height: 1.25;
   }
 
   .price-block {
@@ -100,6 +173,7 @@
     align-items: flex-end;
     margin-inline-start: auto;
     min-width: 0;
+    padding-inline-end: 2px;
   }
   .price-main {
     font-family: var(--font-mono);
@@ -107,91 +181,157 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
+    direction: ltr;
+    white-space: nowrap;
   }
   .price-sub {
     font-family: var(--font-mono);
     font-size: 11px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
+    direction: ltr;
+    padding: 1px 7px;
+    border-radius: 999px;
+    margin-top: 1px;
+    border: 1px solid transparent;
+  }
+  .price-sub.up {
+    background: rgba(46, 204, 143, 0.14);
+    border-color: rgba(46, 204, 143, 0.30);
+  }
+  .price-sub.down {
+    background: rgba(239, 83, 80, 0.14);
+    border-color: rgba(239, 83, 80, 0.30);
   }
   .up { color: var(--bull); }
   .down { color: var(--bear); }
+  .price-sub.up { color: var(--bull); }
+  .price-sub.down { color: var(--bear); }
 
   .icon-btn {
     min-width: 44px;
     min-height: 44px;
-    border-radius: 10px;
+    padding: 0;
+    border-radius: 14px;
     border: 1px solid var(--border);
-    background: var(--panel-2);
+    background: linear-gradient(160deg, var(--glass-hi), var(--glass-lo));
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     color: var(--text);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    font-size: 15px;
     cursor: pointer;
     flex-shrink: 0;
+    transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .icon-btn:active { background: #262b38; }
+  .icon-btn svg { width: 19px; height: 19px; }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn.sm {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 11px;
+  }
   .icon-btn.active {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: #fff;
+    border-color: rgba(46, 230, 168, 0.65);
+    box-shadow: 0 0 16px rgba(46, 230, 168, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    color: var(--text-strong);
   }
 
-  /* Timeframes & Tools strip */
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #2ee6a8;
+    box-shadow: 0 0 0 0 rgba(46, 230, 168, 0.55);
+    animation: livePulse 2s infinite;
+    display: inline-block;
+  }
+  .live-dot.paused {
+    background: var(--muted);
+    box-shadow: none;
+    animation: none;
+  }
+  @keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 rgba(46, 230, 168, 0.55); }
+    70% { box-shadow: 0 0 0 7px rgba(46, 230, 168, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(46, 230, 168, 0); }
+  }
+
+  /* ---------- Timeframe & mode strip (glass pill bar) ---------- */
+  .strip-wrap {
+    padding: 0 10px 8px;
+    flex-shrink: 0;
+    min-width: 0;
+  }
   .strip {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    background: var(--panel-2);
-    border-bottom: 1px solid var(--border);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, var(--glass-hi), var(--glass-lo));
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     overflow-x: auto;
     scrollbar-width: none;
-    flex-shrink: 0;
+    direction: ltr;
     min-width: 0;
   }
   .strip::-webkit-scrollbar { display: none; }
 
   .pill {
     flex-shrink: 0;
-    min-height: 36px;
+    min-height: 34px;
     padding: 0 11px;
-    border-radius: 8px;
+    border-radius: 11px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 5px;
     white-space: nowrap;
+    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   }
-  .pill.ui-fa { font-family: var(--font-ui); }
-  .pill:active { background: rgba(255,255,255,0.06); }
+  .pill.ui-fa {
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    padding: 0 12px;
+  }
+  .pill:active { background: var(--surface-3); }
   .pill.active {
-    color: #fff;
-    background: var(--accent-soft);
-    border-color: var(--accent);
+    color: var(--text-strong);
+    background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.36), rgba(var(--accent-rgb), 0.14));
+    border-color: rgba(var(--accent-rgb), 0.80);
+    box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   .pill-sep {
     width: 1px;
     height: 20px;
-    background: var(--border);
+    background: var(--border-strong);
     flex-shrink: 0;
     margin: 0 2px;
   }
 
-  /* Main layout */
+  /* ---------- Workspace / Chart ---------- */
   .workspace {
     display: flex;
     flex: 1;
     min-height: 0;
     min-width: 0;
     position: relative;
+    gap: 8px;
+    padding: 0 10px;
   }
 
   .chart-column {
@@ -203,27 +343,6 @@
     position: relative;
   }
 
-  .ohlc-bar {
-    position: absolute;
-    top: 6px;
-    left: 10px;
-    right: 68px;
-    z-index: 4;
-    pointer-events: none;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.85);
-  }
-  .ohlc-chip { color: var(--muted); }
-  .ohlc-chip b { font-weight: 600; color: var(--text); }
-  .ohlc-chip b.up { color: var(--bull); }
-  .ohlc-chip b.down { color: var(--bear); }
-
   .canvas-wrap {
     flex: 1;
     position: relative;
@@ -231,7 +350,41 @@
     min-width: 0;
     touch-action: none;
     background: var(--bg);
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    direction: ltr;
   }
+
+  .ohlc-bar {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 4;
+    pointer-events: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    max-width: calc(100% - 84px);
+    padding: 4px 8px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--overlay);
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+  }
+  html[data-ui="dark"] .ohlc-bar { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
+  .ohlc-chip { color: var(--muted); white-space: nowrap; }
+  .ohlc-chip b { font-weight: 700; color: var(--text); }
+  .ohlc-chip b.up { color: var(--bull); }
+  .ohlc-chip b.down { color: var(--bear); }
 
   canvas#chart {
     display: block;
@@ -246,84 +399,171 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(19, 23, 34, 0.72);
+    background: var(--overlay);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     color: var(--text);
-    font-size: 14px;
+    font-size: 13.5px;
     z-index: 6;
     padding: 20px;
     text-align: center;
+    direction: rtl;
   }
   .chart-overlay-msg.hidden { display: none; }
 
   .draw-hint {
     position: absolute;
-    bottom: 28px;
+    bottom: 34px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(41, 98, 255, 0.92);
+    background: rgba(var(--accent-rgb), 0.92);
     color: #fff;
-    padding: 6px 12px;
+    padding: 7px 14px;
     border-radius: 999px;
     font-size: 12px;
+    font-weight: 600;
     z-index: 5;
     pointer-events: none;
     white-space: nowrap;
+    direction: rtl;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   }
   .draw-hint.hidden { display: none; }
 
-  /* Bottom bar on phone */
-  .bottombar {
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    gap: 4px;
-    padding: 4px 6px;
-    background: var(--panel);
-    border-top: 1px solid var(--border);
+  /* ---------- Floating glass bottom dock ---------- */
+  .dock-wrap {
     flex-shrink: 0;
+    padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+    position: relative;
+    z-index: 15;
+  }
+  .dock {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 25px;
+    border: 1px solid var(--border-strong);
+    background:
+      radial-gradient(120% 160% at 15% 0%, rgba(var(--accent-rgb), 0.10), transparent 55%),
+      linear-gradient(165deg, var(--glass-hi), var(--dock-bg) 45%, var(--glass-lo));
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  }
+  html[data-ui="light"] .dock {
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
-  .b-btn {
-    flex: 1;
-    min-height: 44px;
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-family: var(--font-ui);
-    font-size: 11px;
-    font-weight: 600;
+  .dock-btn {
+    --tint: 245, 197, 66;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 58px;
+    padding: 7px 2px 6px;
+    border-radius: 19px;
+    border: 1px solid rgba(var(--tint), 0.30);
+    background:
+      linear-gradient(160deg, rgba(var(--tint), 0.24), rgba(var(--tint), 0.07) 55%, rgba(var(--tint), 0.12));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.22);
+    color: var(--text);
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    border-radius: 8px;
-    cursor: pointer;
+    gap: 4px;
+    overflow: hidden;
+    transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .b-btn .ico { font-size: 15px; line-height: 1; }
-  .b-btn.active { color: #fff; background: var(--accent-soft); }
-  .b-btn:active { background: rgba(255,255,255,0.06); }
+  .dock-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(130% 75% at 50% 0%, rgba(var(--tint), 0.26), transparent 62%);
+    pointer-events: none;
+  }
+  .dock-btn:active { transform: scale(0.94); }
+  .dock-btn .ico {
+    width: 21px;
+    height: 21px;
+    display: grid;
+    place-items: center;
+    color: rgb(var(--tint));
+    filter: drop-shadow(0 0 7px rgba(var(--tint), 0.50));
+    position: relative;
+    z-index: 1;
+  }
+  .dock-btn .ico svg { width: 20px; height: 20px; display: block; }
+  .dock-btn .lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    letter-spacing: -0.1px;
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .dock-btn .lbl-num {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    opacity: 0.75;
+  }
+  .dock-btn.active {
+    border-color: rgba(var(--tint), 0.92);
+    box-shadow:
+      inset 0 0 0 1px rgba(var(--tint), 0.55),
+      0 0 20px rgba(var(--tint), 0.38),
+      0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .dock-btn.active .lbl { color: var(--text-strong); }
+  .t-gold { --tint: 245, 197, 66; }
+  .t-cyan { --tint: 38, 198, 218; }
+  .t-green { --tint: 46, 213, 155; }
+  .t-blue { --tint: 105, 135, 255; }
+  .t-purple { --tint: 181, 96, 225; }
 
-  /* Side/Drawer Watchlist */
+  @media (max-width: 370px) {
+    .dock-btn .lbl { font-size: 9.5px; }
+    .dock-btn { min-height: 54px; border-radius: 17px; }
+    .dock { gap: 4px; padding: 5px; }
+  }
+
+  /* ---------- Watchlist sidebar (desktop) ---------- */
   .sidebar {
     display: none;
     width: 280px;
     flex-shrink: 0;
-    background: var(--panel);
-    border-inline-start: 1px solid var(--border);
+    background: linear-gradient(170deg, var(--glass-hi), var(--glass-lo));
+    border: 1px solid var(--border);
+    border-radius: 18px;
     flex-direction: column;
     min-height: 0;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--glass-shadow);
+    overflow: hidden;
   }
 
   @media (min-width: 820px) {
     .sidebar { display: flex; }
-    .bottombar .wl-toggle { display: none; }
+    .dock .wl-toggle { display: none; }
+    .canvas-wrap { border-radius: 20px; }
   }
 
+  /* ---------- Bottom sheets ---------- */
   .sheet-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     z-index: 20;
     display: none;
   }
@@ -334,54 +574,90 @@
     left: 0;
     right: 0;
     bottom: 0;
-    max-height: 82dvh;
-    background: var(--panel);
-    border-top: 1px solid var(--border);
-    border-radius: 16px 16px 0 0;
+    max-height: 86dvh;
+    background: var(--sheet-bg);
+    border-top: 1px solid var(--border-strong);
+    border-radius: 24px 24px 0 0;
     z-index: 21;
     display: none;
     flex-direction: column;
     padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
   }
-  .sheet.open { display: flex; }
+  .sheet.open { display: flex; animation: sheetUp 0.24s cubic-bezier(0.22, 0.9, 0.3, 1); }
+  @keyframes sheetUp {
+    from { transform: translateY(28px); opacity: 0.5; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .sheet-handle {
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    margin: 8px auto 2px;
+    flex-shrink: 0;
+  }
 
   .sheet-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 14px;
+    gap: 8px;
+    padding: 8px 14px 10px;
     border-bottom: 1px solid var(--border);
-    font-weight: 700;
+    font-weight: 800;
     font-size: 15px;
     direction: rtl;
+    flex-shrink: 0;
   }
+  .sheet-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .sheet-title .t-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: rgba(var(--accent-rgb), 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .sheet-title .t-ico svg { width: 15px; height: 15px; }
 
   .sheet-body {
-    padding: 12px 14px;
+    padding: 12px 14px 18px;
     overflow-y: auto;
     min-height: 0;
     direction: rtl;
+    -webkit-overflow-scrolling: touch;
   }
 
   .search-input {
     width: 100%;
     min-height: 44px;
     padding: 8px 12px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--border);
-    background: var(--panel-2);
+    background: var(--input-bg);
     color: var(--text);
     font-family: var(--font-ui);
     font-size: 14px;
     outline: none;
     margin-bottom: 10px;
   }
-  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+  .search-input:focus { border-color: rgba(var(--accent-rgb), 0.7); box-shadow: 0 0 0 3px var(--accent-soft); }
 
   .wl-list {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     overflow-y: auto;
     flex: 1;
     min-height: 0;
@@ -393,16 +669,18 @@
     justify-content: space-between;
     gap: 8px;
     padding: 8px 10px;
-    min-height: 50px;
-    border-radius: 8px;
+    min-height: 52px;
+    border-radius: 13px;
     cursor: pointer;
     direction: ltr;
     border: 1px solid transparent;
+    background: var(--surface-2);
+    transition: border-color 0.18s ease, background 0.18s ease;
   }
-  .wl-row:active { background: #262b38; }
+  .wl-row:active { background: var(--surface-3); }
   .wl-row.active {
     background: var(--accent-soft);
-    border-color: rgba(41,98,255,0.45);
+    border-color: rgba(var(--accent-rgb), 0.55);
   }
   .wl-sym {
     font-family: var(--font-mono);
@@ -410,8 +688,9 @@
     font-size: 13px;
   }
   .wl-meta {
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--muted);
+    font-family: var(--font-ui);
   }
   .wl-right {
     display: flex;
@@ -421,19 +700,19 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
-  .wl-price { font-size: 13px; font-weight: 600; }
-  .wl-chg { font-size: 11px; font-weight: 600; }
+  .wl-price { font-size: 13px; font-weight: 700; }
+  .wl-chg { font-size: 11px; font-weight: 700; }
   .wl-del {
     min-width: 36px;
     min-height: 36px;
     border: none;
     background: transparent;
     color: var(--muted);
-    font-size: 16px;
+    font-size: 14px;
     cursor: pointer;
-    border-radius: 8px;
+    border-radius: 10px;
   }
-  .wl-del:active { background: rgba(239,83,80,0.2); color: var(--bear); }
+  .wl-del:active { background: rgba(239, 83, 80, 0.2); color: var(--bear); }
 
   .ind-grid {
     display: grid;
@@ -444,37 +723,50 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 6px;
     min-height: 48px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 13px;
     border: 1px solid var(--border);
-    background: var(--panel-2);
+    background: var(--surface-2);
     color: var(--text);
     cursor: pointer;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     direction: ltr;
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
   }
+  .ind-card:active { background: var(--surface-3); }
   .ind-card.active {
-    border-color: var(--accent);
+    border-color: rgba(var(--accent-rgb), 0.8);
     background: var(--accent-soft);
-    color: #fff;
+    color: var(--text-strong);
+    box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.18);
+  }
+  .ind-card.ui-rtl {
+    direction: rtl;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
   }
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     flex-shrink: 0;
+    box-shadow: 0 0 8px currentColor;
   }
 
   .stat-row {
     display: flex;
     justify-content: space-between;
-    padding: 8px 0;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px;
     border-bottom: 1px solid var(--border);
     font-size: 13px;
   }
+  .stat-row span { color: var(--muted); }
   .stat-row b {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
@@ -482,7 +774,7 @@
   }
 
   .sidebar-head {
-    padding: 10px 12px;
+    padding: 12px 12px 10px;
     border-bottom: 1px solid var(--border);
     font-size: 13px;
     font-weight: 700;
@@ -496,14 +788,270 @@
   }
   .sidebar-search .search-input { margin-bottom: 6px; }
 
-  .live-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--bull);
-    display: inline-block;
+  /* ---------- Settings sheet components ---------- */
+  .set-section { margin-bottom: 16px; }
+  .set-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 0 2px 8px;
   }
-  .live-dot.paused { background: var(--muted); }
+  .set-title::before {
+    content: "";
+    width: 3px;
+    height: 12px;
+    border-radius: 99px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.6);
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .preset-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    text-align: right;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  }
+  .preset-card:active { transform: scale(0.97); }
+  .preset-card.active {
+    border-color: rgba(var(--accent-rgb), 0.9);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55) inset, 0 0 16px var(--accent-soft);
+  }
+  .preset-preview {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    padding: 6px 8px 7px;
+    overflow: hidden;
+  }
+  .preset-preview i {
+    display: block;
+    width: 5px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.18);
+  }
+  .preset-name {
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .preset-card.active .preset-name::after {
+    content: "✓";
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    margin-bottom: 7px;
+  }
+  .color-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .color-name { font-size: 12.5px; font-weight: 600; }
+  .hex {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    direction: ltr;
+    text-align: right;
+  }
+  .color-tools {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-inline-start: auto;
+  }
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1.5px solid rgba(127, 127, 127, 0.35);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .swatch-btn:active { transform: scale(0.88); }
+  .swatch-btn.active {
+    border-color: var(--text-strong);
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.55);
+    transform: scale(1.06);
+  }
+  .color-picker {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 2px solid var(--border-strong);
+    overflow: hidden;
+    flex-shrink: 0;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.22);
+  }
+  .cp-fill {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: #000;
+  }
+  .color-picker input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    min-height: 54px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    margin-bottom: 7px;
+  }
+  .t-label { font-size: 12.5px; font-weight: 600; }
+  .t-desc { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  .switch {
+    position: relative;
+    width: 46px;
+    height: 27px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    padding: 0;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .switch[aria-checked="true"] {
+    background: linear-gradient(90deg, var(--accent), #86a8ff);
+    border-color: rgba(var(--accent-rgb), 0.9);
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.4);
+  }
+  .switch[aria-checked="true"]::after { transform: translateX(19px); }
+
+  .seg {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .seg button {
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .seg button.active {
+    color: var(--text-strong);
+    background: var(--accent-soft);
+    border-color: rgba(var(--accent-rgb), 0.8);
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.25);
+  }
+
+  .btn-reset {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 14px;
+    border: 1px solid rgba(245, 197, 66, 0.45);
+    background: linear-gradient(160deg, rgba(245, 197, 66, 0.18), rgba(245, 197, 66, 0.05));
+    color: var(--warn);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.12s ease, box-shadow 0.2s ease;
+  }
+  .btn-reset:active { transform: scale(0.98); }
+  .btn-reset:focus-visible,
+  .dock-btn:focus-visible,
+  .icon-btn:focus-visible,
+  .pill:focus-visible,
+  .preset-card:focus-visible,
+  .switch:focus-visible,
+  .swatch-btn:focus-visible {
+    outline: 2px solid rgba(var(--accent-rgb), 0.85);
+    outline-offset: 2px;
+  }
+
+  .settings-hint {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin: 10px 2px 0;
+  }
 </style>
 </head>
 <body>
@@ -511,6 +1059,7 @@
   <!-- Top Bar -->
   <header class="topbar">
     <button class="sym-btn" id="openWatchlistTop" type="button" aria-label="انتخاب نماد">
+      <span class="sym-orb" aria-hidden="true"></span>
       <span class="sym-name" id="activeSymbol">BTCUSDT</span>
       <span class="sym-badge" id="activeIntervalBadge">1h</span>
     </button>
@@ -520,37 +1069,41 @@
       <div class="price-sub" id="liveChange">—</div>
     </div>
 
-    <button class="icon-btn" id="btnRefresh" type="button" title="به‌روزرسانی">↻</button>
-    <button class="icon-btn active" id="btnLive" type="button" title="لایو">
+    <button class="icon-btn" id="btnRefresh" type="button" title="به‌روزرسانی" aria-label="به‌روزرسانی">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="icon-btn active" id="btnLive" type="button" title="لایو" aria-label="پخش زنده">
       <span class="live-dot" id="liveDot"></span>
     </button>
   </header>
 
   <!-- Timeframe & Chart Mode Strip -->
-  <div class="strip" id="tfStrip">
-    <button class="pill" data-tf="1m" type="button">1m</button>
-    <button class="pill" data-tf="5m" type="button">5m</button>
-    <button class="pill" data-tf="15m" type="button">15m</button>
-    <button class="pill" data-tf="30m" type="button">30m</button>
-    <button class="pill active" data-tf="1h" type="button">1h</button>
-    <button class="pill" data-tf="4h" type="button">4h</button>
-    <button class="pill" data-tf="1d" type="button">1d</button>
-    <button class="pill" data-tf="1w" type="button">1w</button>
-    <span class="pill-sep"></span>
-    <button class="pill ui-fa active" data-ctype="candles" type="button">کندل</button>
-    <button class="pill ui-fa" data-ctype="line" type="button">خطی</button>
-    <button class="pill ui-fa" data-ctype="area" type="button">ناحیه</button>
-    <span class="pill-sep"></span>
-    <button class="pill" id="btnZoomIn" type="button">+</button>
-    <button class="pill" id="btnZoomOut" type="button">−</button>
+  <div class="strip-wrap">
+    <div class="strip" id="tfStrip">
+      <button class="pill" data-tf="1m" type="button">1m</button>
+      <button class="pill" data-tf="5m" type="button">5m</button>
+      <button class="pill" data-tf="15m" type="button">15m</button>
+      <button class="pill" data-tf="30m" type="button">30m</button>
+      <button class="pill active" data-tf="1h" type="button">1h</button>
+      <button class="pill" data-tf="4h" type="button">4h</button>
+      <button class="pill" data-tf="1d" type="button">1d</button>
+      <button class="pill" data-tf="1w" type="button">1w</button>
+      <span class="pill-sep"></span>
+      <button class="pill ui-fa active" data-ctype="candles" type="button">کندل</button>
+      <button class="pill ui-fa" data-ctype="line" type="button">خطی</button>
+      <button class="pill ui-fa" data-ctype="area" type="button">ناحیه</button>
+      <span class="pill-sep"></span>
+      <button class="pill" id="btnZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button>
+      <button class="pill" id="btnZoomOut" type="button" aria-label="کوچک‌نمایی">−</button>
+    </div>
   </div>
 
   <!-- Main Workspace -->
   <main class="workspace">
     <section class="chart-column">
-      <div class="ohlc-bar" id="ohlcBar"></div>
       <div class="canvas-wrap" id="canvasWrap">
         <canvas id="chart"></canvas>
+        <div class="ohlc-bar" id="ohlcBar"></div>
         <div class="chart-overlay-msg hidden" id="overlayMsg">در حال دریافت دیتا...</div>
         <div class="draw-hint hidden" id="drawHint"></div>
       </div>
@@ -569,20 +1122,40 @@
     </aside>
   </main>
 
-  <!-- Bottom Action Bar -->
-  <nav class="bottombar">
-    <button class="b-btn wl-toggle" id="btnOpenWl" type="button">
-      <span class="ico">📋</span><span>واچ‌لیست</span>
-    </button>
-    <button class="b-btn" id="btnOpenInd" type="button">
-      <span class="ico">ƒx</span><span>اندیکاتورها</span>
-    </button>
-    <button class="b-btn" id="btnOpenDraw" type="button">
-      <span class="ico">╱</span><span>رسم</span>
-    </button>
-    <button class="b-btn" id="btnOpenStats" type="button">
-      <span class="ico">ⓘ</span><span>آمار ۲۴h</span>
-    </button>
+  <!-- Floating Glass Bottom Dock -->
+  <nav class="dock-wrap" aria-label="ابزارهای چارت">
+    <div class="dock">
+      <button class="dock-btn t-gold wl-toggle" id="btnOpenWl" type="button" aria-expanded="false">
+        <span class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>
+        </span>
+        <span class="lbl">واچ‌لیست</span>
+      </button>
+      <button class="dock-btn t-cyan" id="btnOpenInd" type="button" aria-expanded="false">
+        <span class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5L9 5l5 14 2.5-7H21"/></svg>
+        </span>
+        <span class="lbl">اندیکاتورها</span>
+      </button>
+      <button class="dock-btn t-green" id="btnOpenDraw" type="button" aria-expanded="false">
+        <span class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>
+        </span>
+        <span class="lbl">رسم</span>
+      </button>
+      <button class="dock-btn t-blue" id="btnOpenStats" type="button" aria-expanded="false">
+        <span class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V7"/><path d="M17 20v-9"/></svg>
+        </span>
+        <span class="lbl">آمار <bdi dir="ltr" class="lbl-num">24h</bdi></span>
+      </button>
+      <button class="dock-btn t-purple" id="btnOpenSettings" type="button" aria-expanded="false">
+        <span class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </span>
+        <span class="lbl">تنظیمات</span>
+      </button>
+    </div>
   </nav>
 </div>
 
@@ -590,10 +1163,14 @@
 <div class="sheet-backdrop" id="backdrop"></div>
 
 <!-- Watchlist Sheet -->
-<div class="sheet" id="sheetWatchlist">
+<div class="sheet" id="sheetWatchlist" role="dialog" aria-label="واچ‌لیست">
+  <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <span>واچ‌لیست و جستجوی بازار (USDT)</span>
-    <button class="icon-btn" data-close="sheetWatchlist" type="button">✕</button>
+    <span class="sheet-title">
+      <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></span>
+      <span>واچ‌لیست و جستجوی بازار (USDT)</span>
+    </span>
+    <button class="icon-btn sm" data-close="sheetWatchlist" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body" style="display:flex;flex-direction:column;gap:8px;">
     <input class="search-input" id="searchMobile" type="search" placeholder="جستجوی نماد (مثل ETH، DOGE، PAXG طلا)">
@@ -603,10 +1180,14 @@
 </div>
 
 <!-- Indicators Sheet -->
-<div class="sheet" id="sheetIndicators">
+<div class="sheet" id="sheetIndicators" role="dialog" aria-label="اندیکاتورها">
+  <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <span>اندیکاتورها (بدون محدودیت تعداد)</span>
-    <button class="icon-btn" data-close="sheetIndicators" type="button">✕</button>
+    <span class="sheet-title">
+      <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5L9 5l5 14 2.5-7H21"/></svg></span>
+      <span>اندیکاتورها (بدون محدودیت تعداد)</span>
+    </span>
+    <button class="icon-btn sm" data-close="sheetIndicators" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body">
     <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">روی چارت اصلی</div>
@@ -617,31 +1198,187 @@
 </div>
 
 <!-- Drawing Tools Sheet -->
-<div class="sheet" id="sheetDraw">
+<div class="sheet" id="sheetDraw" role="dialog" aria-label="ابزارهای رسم">
+  <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <span>ابزارهای رسم</span>
-    <button class="icon-btn" data-close="sheetDraw" type="button">✕</button>
+    <span class="sheet-title">
+      <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg></span>
+      <span>ابزارهای رسم</span>
+    </span>
+    <button class="icon-btn sm" data-close="sheetDraw" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body">
     <div class="ind-grid" id="drawGrid">
-      <button class="ind-card" data-tool="none" type="button"><span>🖱️ عادی / حرکت</span></button>
-      <button class="ind-card" data-tool="hline" type="button"><span>━ خط افقی</span></button>
-      <button class="ind-card" data-tool="trend" type="button"><span>╱ خط روند</span></button>
-      <button class="ind-card" data-tool="undo" type="button"><span>↶ حذف آخری</span></button>
+      <button class="ind-card ui-rtl" data-tool="none" type="button"><span>🖱️ عادی / حرکت</span></button>
+      <button class="ind-card ui-rtl" data-tool="hline" type="button"><span>━ خط افقی</span></button>
+      <button class="ind-card ui-rtl" data-tool="trend" type="button"><span>╱ خط روند</span></button>
+      <button class="ind-card ui-rtl" data-tool="undo" type="button"><span>↶ حذف آخری</span></button>
     </div>
-    <button class="icon-btn" id="btnClearDrawings" type="button" style="width:100%;margin-top:12px;font-size:13px;color:var(--bear);border-color:rgba(239,83,80,0.4);">
+    <button class="btn-reset" id="btnClearDrawings" type="button" style="margin-top:12px;border-color:rgba(239,83,80,0.45);background:linear-gradient(160deg,rgba(239,83,80,0.18),rgba(239,83,80,0.05));color:var(--bear);">
       پاک کردن همه رسم‌های این نماد
     </button>
   </div>
 </div>
 
 <!-- Stats Sheet -->
-<div class="sheet" id="sheetStats">
+<div class="sheet" id="sheetStats" role="dialog" aria-label="آمار بازار">
+  <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <span>آمار ۲۴ ساعته بازار</span>
-    <button class="icon-btn" data-close="sheetStats" type="button">✕</button>
+    <span class="sheet-title">
+      <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V7"/><path d="M17 20v-9"/></svg></span>
+      <span>آمار ۲۴ ساعته بازار</span>
+    </span>
+    <button class="icon-btn sm" data-close="sheetStats" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body" id="statsBody"></div>
+</div>
+
+<!-- Appearance Settings Sheet -->
+<div class="sheet" id="sheetSettings" role="dialog" aria-label="تنظیمات ظاهر و چارت">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <span class="sheet-title">
+      <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+      <span>تنظیمات ظاهر و چارت</span>
+    </span>
+    <button class="icon-btn sm" data-close="sheetSettings" type="button" aria-label="بستن">✕</button>
+  </div>
+  <div class="sheet-body" id="settingsBody">
+    <div class="set-section">
+      <div class="set-title">تم‌های آماده (لمس کن، فوری عوض می‌شه)</div>
+      <div class="preset-grid" id="presetGrid"></div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-title">شخصی‌سازی رنگ‌ها</div>
+
+      <div class="color-row">
+        <div class="color-info">
+          <span class="color-name">رنگ کندل صعودی</span>
+          <code class="hex" data-hex="bull">#E5B84B</code>
+        </div>
+        <div class="color-tools">
+          <div class="swatches" data-swatches="bull"></div>
+          <label class="color-picker" aria-label="رنگ کندل صعودی">
+            <span class="cp-fill" data-color-preview="bull"></span>
+            <input type="color" data-color-key="bull" value="#e5b84b">
+          </label>
+        </div>
+      </div>
+
+      <div class="color-row">
+        <div class="color-info">
+          <span class="color-name">رنگ کندل نزولی</span>
+          <code class="hex" data-hex="bear">#E05260</code>
+        </div>
+        <div class="color-tools">
+          <div class="swatches" data-swatches="bear"></div>
+          <label class="color-picker" aria-label="رنگ کندل نزولی">
+            <span class="cp-fill" data-color-preview="bear"></span>
+            <input type="color" data-color-key="bear" value="#e05260">
+          </label>
+        </div>
+      </div>
+
+      <div class="color-row">
+        <div class="color-info">
+          <span class="color-name">پس‌زمینه چارت</span>
+          <code class="hex" data-hex="bg">#0B0C10</code>
+        </div>
+        <div class="color-tools">
+          <div class="swatches" data-swatches="bg"></div>
+          <label class="color-picker" aria-label="پس‌زمینه چارت">
+            <span class="cp-fill" data-color-preview="bg"></span>
+            <input type="color" data-color-key="bg" value="#0b0c10">
+          </label>
+        </div>
+      </div>
+
+      <div class="color-row">
+        <div class="color-info">
+          <span class="color-name">خطوط شبکه (گرید)</span>
+          <code class="hex" data-hex="grid">#1C2030</code>
+        </div>
+        <div class="color-tools">
+          <div class="swatches" data-swatches="grid"></div>
+          <label class="color-picker" aria-label="خطوط شبکه">
+            <span class="cp-fill" data-color-preview="grid"></span>
+            <input type="color" data-color-key="grid" value="#1c2030">
+          </label>
+        </div>
+      </div>
+
+      <div class="color-row">
+        <div class="color-info">
+          <span class="color-name">رنگ محور و اعداد</span>
+          <code class="hex" data-hex="axis">#9AA3B8</code>
+        </div>
+        <div class="color-tools">
+          <div class="swatches" data-swatches="axis"></div>
+          <label class="color-picker" aria-label="رنگ محور و اعداد">
+            <span class="cp-fill" data-color-preview="axis"></span>
+            <input type="color" data-color-key="axis" value="#9aa3b8">
+          </label>
+        </div>
+      </div>
+
+      <div class="color-row">
+        <div class="color-info">
+          <span class="color-name">خط قیمت زنده</span>
+          <code class="hex" data-hex="liveLine">#E5B84B</code>
+        </div>
+        <div class="color-tools">
+          <div class="swatches" data-swatches="liveLine"></div>
+          <label class="color-picker" aria-label="خط قیمت زنده">
+            <span class="cp-fill" data-color-preview="liveLine"></span>
+            <input type="color" data-color-key="liveLine" value="#e5b84b">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-title">تنظیمات نمایش</div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="t-label">خطوط شبکه (Grid)</div>
+          <div class="t-desc">خطوط افقی و عمودی پشت کندل‌ها</div>
+        </div>
+        <button class="switch" role="switch" data-toggle-key="showGrid" aria-checked="true" aria-label="نمایش خطوط شبکه" type="button"></button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="t-label">حجم معاملات (Volume)</div>
+          <div class="t-desc">میله‌های حجم در پایین چارت</div>
+        </div>
+        <button class="switch" role="switch" data-toggle-key="showVolume" aria-checked="true" aria-label="نمایش حجم معاملات" type="button"></button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="t-label">خط و برچسب قیمت زنده</div>
+          <div class="t-desc">خط‌چین افقی قیمت آخر و پیل قیمت روی محور</div>
+        </div>
+        <button class="switch" role="switch" data-toggle-key="showLiveLine" aria-checked="true" aria-label="نمایش خط قیمت زنده" type="button"></button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="t-label">سبک کندل</div>
+          <div class="t-desc">معمولی توپر یا توخالی (Hollow) برای کندل صعودی</div>
+        </div>
+        <div class="seg" id="segCandleStyle">
+          <button type="button" data-candle-style="solid" class="active">توپر</button>
+          <button type="button" data-candle-style="hollow">توخالی</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-reset" id="btnResetAppearance" type="button">↺ بازگشت به تنظیمات پیش‌فرض</button>
+    <p class="settings-hint">تغییرات همون‌لحظه روی چارت اعمال می‌شن و برای دفعه بعد هم ذخیره می‌مونن.</p>
+  </div>
 </div>
 
 <script>
@@ -709,8 +1446,6 @@
     try {
       TG.ready();
       TG.expand();
-      if (TG.setHeaderColor) TG.setHeaderColor("#131722");
-      if (TG.setBackgroundColor) TG.setBackgroundColor("#0f1117");
       if (TG.disableVerticalSwipes) TG.disableVerticalSwipes();
     } catch (e) {}
   }
@@ -769,6 +1504,223 @@
 
   let activeInds = lsGet("tv_indicators", { ema9: true, ema21: true, vol: true, rsi: true });
   let liveEnabled = true;
+
+  // ---------- Appearance settings (presets, live colors, display toggles) ----------
+  const APPEARANCE_KEY = "tv_appearance_v1";
+  const THEME_PRESETS = [
+    { id: "bullet-gold", name: "Bullet طلایی", bg: "#0b0c10", bull: "#e5b84b", bear: "#e05260", grid: "#1c2030", axis: "#9aa3b8", liveLine: "#e5b84b" },
+    { id: "tv-dark", name: "TradingView تیره", bg: "#131722", bull: "#26a69a", bear: "#ef5350", grid: "#1e2433", axis: "#868993", liveLine: "#26a69a" },
+    { id: "oled", name: "مشکی OLED", bg: "#000000", bull: "#00e676", bear: "#ff5252", grid: "#15171c", axis: "#8b909c", liveLine: "#00e676" },
+    { id: "neon", name: "نئون تیره", bg: "#0d1124", bull: "#00e5ff", bear: "#ff4081", grid: "#1a2142", axis: "#8e99cf", liveLine: "#00e5ff" },
+    { id: "light", name: "روشن مدرن", bg: "#ffffff", bull: "#089981", bear: "#f23645", grid: "#e6e9f0", axis: "#4b5563", liveLine: "#089981" }
+  ];
+  const APPEARANCE_COLOR_KEYS = ["bg", "bull", "bear", "grid", "axis", "liveLine"];
+  const DEFAULT_APPEARANCE = {
+    preset: "bullet-gold",
+    bg: "#0b0c10",
+    bull: "#e5b84b",
+    bear: "#e05260",
+    grid: "#1c2030",
+    axis: "#9aa3b8",
+    liveLine: "#e5b84b",
+    showGrid: true,
+    showVolume: true,
+    showLiveLine: true,
+    hollowUp: false
+  };
+  const QUICK_SWATCHES = {
+    bull: ["#26a69a", "#00e676", "#00e5ff", "#e5b84b", "#2962ff"],
+    bear: ["#ef5350", "#ff5252", "#ff4081", "#e05260", "#f23645"],
+    bg: ["#0b0c10", "#131722", "#000000", "#0d1124", "#ffffff"],
+    grid: ["#1c2030", "#1e2433", "#15171c", "#1a2142", "#e6e9f0"],
+    axis: ["#9aa3b8", "#868993", "#8b909c", "#8e99cf", "#4b5563"],
+    liveLine: ["#e5b84b", "#26a69a", "#00e676", "#00e5ff", "#2962ff"]
+  };
+  const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+  function loadAppearance() {
+    const saved = lsGet(APPEARANCE_KEY, null);
+    const st = { ...DEFAULT_APPEARANCE };
+    if (saved && typeof saved === "object") {
+      for (const k of Object.keys(DEFAULT_APPEARANCE)) {
+        if (typeof saved[k] === typeof DEFAULT_APPEARANCE[k]) st[k] = saved[k];
+      }
+    } else {
+      // First run after the redesign: honour the existing Volume indicator state
+      st.showVolume = activeInds.vol !== false;
+    }
+    for (const k of APPEARANCE_COLOR_KEYS) {
+      if (typeof st[k] !== "string" || !HEX_RE.test(st[k])) st[k] = DEFAULT_APPEARANCE[k];
+    }
+    return st;
+  }
+  let appearance = loadAppearance();
+
+  function saveAppearance() { lsSet(APPEARANCE_KEY, appearance); }
+
+  function hexToRgb(hex) {
+    const h = String(hex || "").replace("#", "");
+    if (h.length !== 6) return [128, 128, 128];
+    const n = parseInt(h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbaFromHex(hex, alpha) {
+    const [r, g, b] = hexToRgb(hex);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  function hexLuminance(hex) {
+    const c = hexToRgb(hex).map(v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrastTextOn(hex) {
+    return hexLuminance(hex) > 0.42 ? "#0b0c10" : "#ffffff";
+  }
+  function currentPresetId() {
+    for (const p of THEME_PRESETS) {
+      let match = true;
+      for (const k of APPEARANCE_COLOR_KEYS) {
+        if (String(p[k]).toLowerCase() !== String(appearance[k]).toLowerCase()) { match = false; break; }
+      }
+      if (match) return p.id;
+    }
+    return null;
+  }
+
+  function applyAppearance() {
+    const root = document.documentElement;
+    root.style.setProperty("--bg", appearance.bg);
+    root.style.setProperty("--bull", appearance.bull);
+    root.style.setProperty("--bear", appearance.bear);
+    root.style.setProperty("--grid", appearance.grid);
+    root.style.setProperty("--axis", appearance.axis);
+    root.style.setProperty("--live-line", appearance.liveLine);
+    root.dataset.ui = hexLuminance(appearance.bg) > 0.5 ? "light" : "dark";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", appearance.bg);
+    if (TG) {
+      try {
+        if (TG.setHeaderColor) TG.setHeaderColor(appearance.bg);
+        if (TG.setBackgroundColor) TG.setBackgroundColor(appearance.bg);
+      } catch (e) {}
+    }
+    // Keep the Volume indicator and its settings toggle in sync
+    if (!!activeInds.vol !== appearance.showVolume) {
+      activeInds.vol = appearance.showVolume;
+      lsSet("tv_indicators", activeInds);
+      renderIndicatorsUI();
+    }
+    renderSettingsUI();
+    render();
+  }
+
+  function renderSettingsUI() {
+    const pg = $("presetGrid");
+    if (pg) {
+      const cur = currentPresetId();
+      pg.innerHTML = THEME_PRESETS.map(p => {
+        const bars = [
+          { h: 15, c: p.bull }, { h: 24, c: p.bear }, { h: 11, c: p.bull },
+          { h: 19, c: p.bull }, { h: 9, c: p.bear }
+        ].map(b => `<i style="height:${b.h}px;background:${b.c}"></i>`).join("");
+        const active = cur === p.id;
+        return `<button class="preset-card${active ? " active" : ""}" data-preset="${p.id}" type="button" aria-pressed="${active}">
+          <span class="preset-preview" style="background:${p.bg}">${bars}</span>
+          <span class="preset-name">${p.name}</span>
+        </button>`;
+      }).join("");
+    }
+    document.querySelectorAll("[data-color-preview]").forEach(el => {
+      el.style.background = appearance[el.dataset.colorPreview];
+    });
+    document.querySelectorAll("[data-color-key]").forEach(inp => {
+      const k = inp.dataset.colorKey;
+      if (String(inp.value).toLowerCase() !== String(appearance[k]).toLowerCase()) inp.value = appearance[k];
+    });
+    document.querySelectorAll("[data-hex]").forEach(el => {
+      el.textContent = String(appearance[el.dataset.hex]).toUpperCase();
+    });
+    document.querySelectorAll("[data-swatches]").forEach(box => {
+      const k = box.dataset.swatches;
+      box.querySelectorAll("[data-swatch-color]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.swatchColor.toLowerCase() === String(appearance[k]).toLowerCase());
+      });
+    });
+    document.querySelectorAll("[data-toggle-key]").forEach(el => {
+      el.setAttribute("aria-checked", appearance[el.dataset.toggleKey] ? "true" : "false");
+    });
+    document.querySelectorAll("[data-candle-style]").forEach(b => {
+      const active = (b.dataset.candleStyle === "hollow") === !!appearance.hollowUp;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function initSettingSwatches() {
+    document.querySelectorAll("[data-swatches]").forEach(box => {
+      const k = box.dataset.swatches;
+      const list = QUICK_SWATCHES[k] || [];
+      box.innerHTML = list.map(c => `<button class="swatch-btn" type="button" data-swatch-key="${k}" data-swatch-color="${c}" style="background:${c}" aria-label="رنگ ${c}"></button>`).join("");
+    });
+  }
+
+  function bindAppearanceControls() {
+    initSettingSwatches();
+    const sheet = $("sheetSettings");
+    if (!sheet) return;
+    sheet.addEventListener("click", e => {
+      const presetCard = e.target.closest("[data-preset]");
+      if (presetCard) {
+        const p = THEME_PRESETS.find(x => x.id === presetCard.dataset.preset);
+        if (p) {
+          for (const k of APPEARANCE_COLOR_KEYS) appearance[k] = p[k];
+          saveAppearance();
+          applyAppearance();
+        }
+        return;
+      }
+      const sw = e.target.closest("[data-swatch-key]");
+      if (sw) {
+        appearance[sw.dataset.swatchKey] = sw.dataset.swatchColor;
+        saveAppearance();
+        applyAppearance();
+        return;
+      }
+      const tg = e.target.closest("[data-toggle-key]");
+      if (tg) {
+        appearance[tg.dataset.toggleKey] = !appearance[tg.dataset.toggleKey];
+        saveAppearance();
+        applyAppearance();
+        return;
+      }
+      const cs = e.target.closest("[data-candle-style]");
+      if (cs) {
+        appearance.hollowUp = cs.dataset.candleStyle === "hollow";
+        saveAppearance();
+        applyAppearance();
+        return;
+      }
+      if (e.target.closest("#btnResetAppearance")) {
+        appearance = { ...DEFAULT_APPEARANCE };
+        saveAppearance();
+        applyAppearance();
+      }
+    });
+    sheet.querySelectorAll("[data-color-key]").forEach(inp => {
+      const handler = () => {
+        const k = inp.dataset.colorKey;
+        const v = String(inp.value || "").toLowerCase();
+        if (!HEX_RE.test(v) || appearance[k] === v) return;
+        appearance[k] = v;
+        saveAppearance();
+        applyAppearance();
+      };
+      inp.addEventListener("input", handler);
+      inp.addEventListener("change", handler);
+    });
+  }
 
   let candles = []; // [t, o, h, l, c, v]
   let stats = null;
@@ -945,8 +1897,15 @@
     const H = rect.height;
     ctx.clearRect(0, 0, W, H);
 
+    // Theme colors (live from Appearance settings)
+    const theme = appearance;
+    const MONO_FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const isLightUi = document.documentElement.dataset.ui === "light";
+    const uiAccent = isLightUi ? "#2563eb" : "#6d93ff";
+    const crossPillBg = isLightUi ? "#1e293b" : "#3a4155";
+
     // Background
-    ctx.fillStyle = "#131722";
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, W, H);
 
     if (!candles.length) return;
@@ -1024,10 +1983,10 @@
 
     geom = { plotW, mainH, mainPlotTop, mainPlotBottom, axisRight, timeH, startIdx, endIdx, step, idxToX, xToIdx, priceToY, yToPrice };
 
-    // Gridlines (horizontal)
-    ctx.strokeStyle = "#1f2433";
+    // Gridlines (horizontal) + price axis labels
+    const showGrid = !!theme.showGrid;
     ctx.lineWidth = 1;
-    ctx.font = "11px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+    ctx.font = "11px " + MONO_FONT;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
@@ -1035,41 +1994,62 @@
     for (let r = 0; r <= rows; r++) {
       const p = pMin + (pMax - pMin) * (r / rows);
       const y = Math.round(priceToY(p)) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(plotW, y);
-      ctx.stroke();
-
-      ctx.fillStyle = "#868993";
+      if (showGrid) {
+        ctx.strokeStyle = theme.grid;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(plotW, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = theme.axis;
       ctx.fillText(fmtPrice(p), plotW + 6, y);
     }
 
     // Gridlines (vertical) + time labels
-    const labelStep = Math.max(4, Math.floor(vis / 5));
+    // Tick spacing comes from the measured label width so timestamps never collide
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
-      if (i % labelStep !== 0) continue;
+    const lastVis = Math.min(endIdx, n - 1);
+    let maxTimeLabelW = 0;
+    for (let i = startIdx; i <= lastVis; i++) {
+      const lw = ctx.measureText(fmtTime(candles[i][0])).width;
+      if (lw > maxTimeLabelW) maxTimeLabelW = lw;
+    }
+    const minTickGapPx = Math.max(48, maxTimeLabelW + 18);
+    let labelStep = Math.max(1, Math.ceil(minTickGapPx / Math.max(1, step)));
+    const NICE_STEPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 36, 48, 60, 90, 120, 180, 240, 360];
+    const niceStep = NICE_STEPS.find(s => s >= labelStep);
+    if (niceStep) labelStep = niceStep;
+    for (let i = lastVis; i >= startIdx; i -= labelStep) {
       const x = Math.round(idxToX(i)) + 0.5;
-      ctx.strokeStyle = "#1a1f2c";
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H - timeH);
-      ctx.stroke();
-
-      ctx.fillStyle = "#868993";
-      ctx.fillText(fmtTime(candles[i][0]), x, H - timeH + 6);
+      if (x < 2 || x > plotW - 2) continue;
+      if (showGrid) {
+        ctx.strokeStyle = theme.grid;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H - timeH);
+        ctx.stroke();
+      }
+      const tLabel = fmtTime(candles[i][0]);
+      const tw = ctx.measureText(tLabel).width;
+      let lx = x;
+      if (lx - tw / 2 < 2) lx = tw / 2 + 2;
+      if (lx + tw / 2 > plotW - 2) lx = plotW - tw / 2 - 2;
+      ctx.fillStyle = theme.axis;
+      ctx.fillText(tLabel, lx, H - timeH + 6);
     }
 
     // Volume histogram in main pane bottom
-    if (activeInds.vol && vMax > 0) {
+    if (activeInds.vol && theme.showVolume && vMax > 0) {
       const volH = (mainPlotBottom - mainPlotTop) * 0.22;
       const barW = Math.max(1, step * 0.66);
+      const bullVol = rgbaFromHex(theme.bull, 0.30);
+      const bearVol = rgbaFromHex(theme.bear, 0.30);
       for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
         const c = candles[i];
         const x = idxToX(i);
         const h = (c[5] / vMax) * volH;
-        ctx.fillStyle = c[4] >= c[1] ? "rgba(38, 166, 154, 0.28)" : "rgba(239, 83, 80, 0.28)";
+        ctx.fillStyle = c[4] >= c[1] ? bullVol : bearVol;
         ctx.fillRect(x - barW / 2, mainPlotBottom - h, barW, h);
       }
     }
@@ -1100,27 +2080,38 @@
     // Main Price Series
     if (chartType === "candles") {
       const bodyW = Math.max(1.5, Math.min(18, step * 0.68));
+      const hollowUp = !!theme.hollowUp;
+      const wickW = Math.max(1, Math.min(2, step * 0.12));
       for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
         const c = candles[i];
         const x = idxToX(i);
         const isUp = c[4] >= c[1];
-        const color = isUp ? "#26a69a" : "#ef5350";
+        const color = isUp ? theme.bull : theme.bear;
         const yO = priceToY(c[1]);
         const yC = priceToY(c[4]);
         const yH = priceToY(c[2]);
         const yL = priceToY(c[3]);
 
         ctx.strokeStyle = color;
-        ctx.lineWidth = Math.max(1, Math.min(2, step * 0.12));
+        ctx.lineWidth = wickW;
         ctx.beginPath();
         ctx.moveTo(x, yH);
         ctx.lineTo(x, yL);
         ctx.stroke();
 
-        ctx.fillStyle = color;
         const top = Math.min(yO, yC);
         const bh = Math.max(1.5, Math.abs(yC - yO));
-        ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
+        if (hollowUp && isUp && bodyW > 3 && bh > 3) {
+          // Hollow bullish candle: chart background inside, colored outline
+          ctx.fillStyle = theme.bg;
+          ctx.fillRect(x - bodyW / 2 + 1, top + 1, Math.max(1, bodyW - 2), Math.max(1, bh - 2));
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - bodyW / 2 + 0.5, top + 0.5, Math.max(1, bodyW - 1), Math.max(1, bh - 1));
+        } else {
+          ctx.fillStyle = color;
+          ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
+        }
       }
     } else {
       ctx.save();
@@ -1131,7 +2122,7 @@
         if (firstX === null) { ctx.moveTo(x, y); firstX = x; } else ctx.lineTo(x, y);
         lastX = x;
       }
-      ctx.strokeStyle = "#2962ff";
+      ctx.strokeStyle = uiAccent;
       ctx.lineWidth = 2;
       ctx.stroke();
       if (chartType === "area" && firstX !== null && lastX !== null) {
@@ -1139,8 +2130,8 @@
         ctx.lineTo(firstX, mainPlotBottom);
         ctx.closePath();
         const grad = ctx.createLinearGradient(0, mainPlotTop, 0, mainPlotBottom);
-        grad.addColorStop(0, "rgba(41, 98, 255, 0.32)");
-        grad.addColorStop(1, "rgba(41, 98, 255, 0.02)");
+        grad.addColorStop(0, rgbaFromHex(uiAccent, 0.32));
+        grad.addColorStop(1, rgbaFromHex(uiAccent, 0.02));
         ctx.fillStyle = grad;
         ctx.fill();
       }
@@ -1171,7 +2162,7 @@
           ctx.fillStyle = "#f5c542";
           ctx.fillRect(plotW + 2, y - 9, axisRight - 4, 18);
           ctx.fillStyle = "#131722";
-          ctx.font = "bold 10px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+          ctx.font = "bold 10px " + MONO_FONT;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(fmtPrice(d.price), plotW + axisRight / 2, y);
@@ -1184,13 +2175,13 @@
           const x1 = idxToX(i1), y1 = priceToY(d.p1);
           const x2 = idxToX(i2), y2 = priceToY(d.p2);
           ctx.save();
-          ctx.strokeStyle = "#2962ff";
+          ctx.strokeStyle = uiAccent;
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.lineTo(x2, y2);
           ctx.stroke();
-          ctx.fillStyle = "#2962ff";
+          ctx.fillStyle = uiAccent;
           ctx.beginPath(); ctx.arc(x1, y1, 3.5, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
@@ -1203,7 +2194,7 @@
       const pi = findClosestIdx(pendingPoint.time);
       if (pi !== -1) {
         const px = idxToX(pi), py = priceToY(pendingPoint.price);
-        ctx.fillStyle = "#2962ff";
+        ctx.fillStyle = uiAccent;
         ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
       }
     }
@@ -1211,32 +2202,34 @@
     // Current live price line + right axis badge
     const last = candles[n - 1];
     const lastY = priceToY(last[4]);
-    const lastColor = last[4] >= last[1] ? "#26a69a" : "#ef5350";
-    if (lastY >= mainPlotTop && lastY <= mainPlotBottom) {
-      ctx.save();
-      ctx.strokeStyle = lastColor;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(0, lastY);
-      ctx.lineTo(plotW, lastY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+    if (theme.showLiveLine) {
+      const liveColor = theme.liveLine;
+      if (lastY >= mainPlotTop && lastY <= mainPlotBottom) {
+        ctx.save();
+        ctx.strokeStyle = rgbaFromHex(liveColor, 0.9);
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, lastY);
+        ctx.lineTo(plotW, lastY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      const clampedY = Math.max(mainPlotTop + 9, Math.min(mainPlotBottom - 9, lastY));
+      ctx.fillStyle = liveColor;
+      ctx.fillRect(plotW + 2, clampedY - 9, axisRight - 4, 18);
+      ctx.fillStyle = contrastTextOn(liveColor);
+      ctx.font = "bold 10px " + MONO_FONT;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fmtPrice(last[4]), plotW + axisRight / 2, clampedY);
     }
-    const clampedY = Math.max(mainPlotTop + 9, Math.min(mainPlotBottom - 9, lastY));
-    ctx.fillStyle = lastColor;
-    ctx.fillRect(plotW + 2, clampedY - 9, axisRight - 4, 18);
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 10px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(fmtPrice(last[4]), plotW + axisRight / 2, clampedY);
 
     // Sub-panes (RSI / MACD)
     let curY = mainH;
     for (const pKey of activePanes) {
-      ctx.strokeStyle = "#2a2e39";
+      ctx.strokeStyle = theme.grid;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, curY + 0.5);
@@ -1253,7 +2246,7 @@
         ctx.fillStyle = "rgba(186, 104, 200, 0.08)";
         ctx.fillRect(0, yMap(70), plotW, yMap(30) - yMap(70));
         ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = "#484c5a";
+        ctx.strokeStyle = rgbaFromHex(theme.axis, 0.38);
         [70, 30].forEach(lvl => {
           ctx.beginPath(); ctx.moveTo(0, yMap(lvl)); ctx.lineTo(plotW, yMap(lvl)); ctx.stroke();
         });
@@ -1261,11 +2254,11 @@
         drawLineSeries(rsi, "#ba68c8", 1.5, startIdx, endIdx, idxToX, yMap);
         const lastRsi = rsi[n - 1];
         ctx.fillStyle = "#ba68c8";
-        ctx.font = "bold 10px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+        ctx.font = "bold 10px " + MONO_FONT;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(`RSI(14) ${lastRsi !== null ? lastRsi.toFixed(1) : "—"}`, 8, curY + 4);
-        ctx.fillStyle = "#868993";
+        ctx.fillStyle = theme.axis;
         ctx.textBaseline = "middle";
         ctx.fillText("70", plotW + 6, yMap(70));
         ctx.fillText("30", plotW + 6, yMap(30));
@@ -1287,7 +2280,7 @@
           const hv = m.hist[i];
           if (hv === null) continue;
           const x = idxToX(i);
-          ctx.fillStyle = hv >= 0 ? "rgba(38,166,154,0.65)" : "rgba(239,83,80,0.65)";
+          ctx.fillStyle = hv >= 0 ? rgbaFromHex(theme.bull, 0.65) : rgbaFromHex(theme.bear, 0.65);
           const yv = yMap(hv);
           ctx.fillRect(x - bw / 2, Math.min(y0, yv), bw, Math.max(1, Math.abs(yv - y0)));
         }
@@ -1295,7 +2288,7 @@
         drawLineSeries(m.sigLine, "#ff9800", 1.3, startIdx, endIdx, idxToX, yMap);
         const lm = m.macdLine[n - 1], ls = m.sigLine[n - 1];
         ctx.fillStyle = "#29b6f6";
-        ctx.font = "bold 10px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+        ctx.font = "bold 10px " + MONO_FONT;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(`MACD ${lm !== null ? lm.toFixed(2) : "—"} / ${ls !== null ? ls.toFixed(2) : "—"}`, 8, curY + 4);
@@ -1305,7 +2298,7 @@
     }
 
     // Right border & bottom border
-    ctx.strokeStyle = "#2a2e39";
+    ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(plotW + 0.5, 0);
@@ -1319,7 +2312,7 @@
       const cx = crosshair.x, cy = crosshair.y;
       if (cx >= 0 && cx <= plotW && cy >= 0 && cy <= H - timeH) {
         ctx.save();
-        ctx.strokeStyle = "rgba(209,212,220,0.45)";
+        ctx.strokeStyle = rgbaFromHex(theme.axis, 0.55);
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -1332,20 +2325,20 @@
 
         if (cy >= mainPlotTop && cy <= mainPlotBottom) {
           const cp = yToPrice(cy);
-          ctx.fillStyle = "#363c4e";
+          ctx.fillStyle = crossPillBg;
           ctx.fillRect(plotW + 2, cy - 9, axisRight - 4, 18);
           ctx.fillStyle = "#fff";
-          ctx.font = "10px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+          ctx.font = "10px " + MONO_FONT;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(fmtPrice(cp), plotW + axisRight / 2, cy);
         }
         if (crosshair.idx >= 0 && crosshair.idx < n) {
           const tStr = fmtTime(candles[crosshair.idx][0]);
-          ctx.fillStyle = "#363c4e";
+          ctx.fillStyle = crossPillBg;
           ctx.fillRect(cx - 42, H - timeH + 2, 84, 19);
           ctx.fillStyle = "#fff";
-          ctx.font = "10px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+          ctx.font = "10px " + MONO_FONT;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(tStr, cx, H - timeH + 11.5);
@@ -1857,15 +2850,33 @@
   }
 
   // Sheets
+  const SHEET_TRIGGERS = {
+    sheetWatchlist: "btnOpenWl",
+    sheetIndicators: "btnOpenInd",
+    sheetDraw: "btnOpenDraw",
+    sheetStats: "btnOpenStats",
+    sheetSettings: "btnOpenSettings"
+  };
   function openSheet(id) {
     closeSheets();
     $("backdrop").classList.add("open");
     $(id).classList.add("open");
+    const trig = SHEET_TRIGGERS[id];
+    if (trig && $(trig)) {
+      $(trig).classList.add("active");
+      $(trig).setAttribute("aria-expanded", "true");
+    }
     if (TG && TG.BackButton) { try { TG.BackButton.show(); } catch (e) {} }
   }
   function closeSheets() {
     $("backdrop").classList.remove("open");
     document.querySelectorAll(".sheet").forEach(s => s.classList.remove("open"));
+    document.querySelectorAll(".dock-btn").forEach(b => {
+      b.classList.remove("active");
+      b.setAttribute("aria-expanded", "false");
+    });
+    // Keep the draw button lit while a drawing tool is armed
+    if (drawTool !== "none") $("btnOpenDraw").classList.add("active");
     if (TG && TG.BackButton) { try { TG.BackButton.hide(); } catch (e) {} }
   }
   if (TG && TG.BackButton) {
@@ -1880,6 +2891,7 @@
   $("btnOpenInd").addEventListener("click", () => { renderIndicatorsUI(); openSheet("sheetIndicators"); });
   $("btnOpenDraw").addEventListener("click", () => { updateDrawUI(); openSheet("sheetDraw"); });
   $("btnOpenStats").addEventListener("click", () => { updateHeader(); openSheet("sheetStats"); });
+  $("btnOpenSettings").addEventListener("click", () => { renderSettingsUI(); openSheet("sheetSettings"); });
 
   $("btnRefresh").addEventListener("click", () => { loadChart(false); loadTickers(); });
   $("btnLive").addEventListener("click", () => {
@@ -1923,6 +2935,11 @@
     const key = card.dataset.ind;
     activeInds[key] = !activeInds[key];
     lsSet("tv_indicators", activeInds);
+    if (key === "vol") {
+      appearance.showVolume = !!activeInds[key];
+      saveAppearance();
+      renderSettingsUI();
+    }
     renderIndicatorsUI();
     render();
   });
@@ -1972,10 +2989,12 @@
   });
 
   // Boot
+  bindAppearanceControls();
   renderWatchlists();
   renderIndicatorsUI();
   updateDrawUI();
   resizeCanvas();
+  applyAppearance();
   loadChart(true);
   loadTickers();
 
