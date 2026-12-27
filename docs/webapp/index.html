@@ -1596,6 +1596,66 @@
   }
   .insp-w.active { border-color: rgba(var(--accent-rgb), 0.85); color: var(--text-strong); background: var(--accent-soft); box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.22); }
   .insp-w:active { transform: scale(0.93); }
+
+  /* ===== v5 additions ===== */
+  /* Full-chart (4-corner square) toolbar icon button */
+  .tb-icon-btn {
+    min-width: 34px; height: 34px; padding: 0; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-strong);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  }
+  .tb-icon-btn svg { width: 16px; height: 16px; display: block; }
+  .tb-icon-btn:active { transform: scale(0.94); }
+  .tb-icon-btn:focus-visible {
+    border-color: rgba(var(--accent-rgb), 0.8); box-shadow: 0 0 12px var(--accent-soft); outline: none;
+  }
+
+  /* Subtle hint pill shown only while dragging the right price axis */
+  .yscale-hint {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%) translateY(-4px);
+    z-index: 9; pointer-events: none; white-space: nowrap;
+    font-size: 10.5px; font-weight: 600; color: var(--text-strong);
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(16, 19, 29, 0.72); border: 1px solid var(--border-strong);
+    backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
+    opacity: 0; transition: opacity 0.14s ease, transform 0.14s ease; direction: rtl;
+  }
+  html[data-ui="light"] .yscale-hint { background: rgba(255, 255, 255, 0.86); }
+  .yscale-hint.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Tiny translucent floating exit button for Full-Chart mode (top-left) */
+  .fullchart-exit {
+    display: none; position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 120;
+    width: 34px; height: 34px; padding: 0; border-radius: 11px;
+    border: 1px solid var(--border-strong); color: var(--text-strong);
+    background: rgba(16, 19, 29, 0.46);
+    backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    align-items: center; justify-content: center; cursor: pointer;
+    opacity: 0.78; transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease;
+  }
+  html[data-ui="light"] .fullchart-exit { background: rgba(255, 255, 255, 0.55); }
+  .fullchart-exit svg { width: 16px; height: 16px; display: block; }
+  .fullchart-exit:active { transform: scale(0.92); opacity: 1; }
+
+  /* True Full-Chart (Zen) mode: chart fills 100dvh, only the corner exit button stays */
+  body.fullchart .topbar,
+  body.fullchart .toolbar-wrap,
+  body.fullchart .dock-wrap,
+  body.fullchart .ohlc-bar,
+  body.fullchart .inspector { display: none !important; }
+  body.fullchart .app { padding-top: 0; height: 100dvh; }
+  body.fullchart .workspace { padding: 0; gap: 0; }
+  body.fullchart .sidebar { display: none !important; }
+  body.fullchart .canvas-wrap { border-radius: 0; border: 0; box-shadow: none; }
+  body.fullchart .fullchart-exit { display: inline-flex; }
+  body.fullchart .draw-hud { bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+  @media (max-width: 370px) {
+    .tb-icon-btn { min-width: 30px; height: 32px; border-radius: 9px; }
+    .tb-icon-btn svg { width: 15px; height: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -1640,6 +1700,9 @@
         <button class="zoom-btn icon" id="btnZoomIn" type="button" aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی">+</button>
         <button class="zoom-btn" id="btnResetZoom" type="button" title="بازنشانی نما">بازنشانی</button>
       </div>
+      <button class="tb-icon-btn" id="btnFullChart" type="button" title="تمام‌صفحه چارت" aria-label="تمام‌صفحه چارت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6.5A2.5 2.5 0 0 0 4 6.5V9"/><path d="M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9"/><path d="M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15"/><path d="M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/></svg>
+      </button>
     </div>
   </div>
 
@@ -1650,6 +1713,7 @@
         <canvas id="chart"></canvas>
         <div class="ohlc-bar" id="ohlcBar"></div>
         <div class="chart-overlay-msg hidden" id="overlayMsg">در حال دریافت دیتا...</div>
+        <div class="yscale-hint" id="yScaleHint" dir="rtl">مقیاس عمودی · دابل‌تپ = خودکار</div>
         <!-- Floating active-tool HUD -->
         <div class="draw-hud hidden" id="drawHud" dir="rtl">
           <div class="hud-row">
@@ -1751,6 +1815,11 @@
     </div>
   </nav>
 </div>
+
+<!-- Floating exit button shown only in Full-Chart mode -->
+<button class="fullchart-exit" id="btnExitFullChart" type="button" title="خروج از تمام‌صفحه" aria-label="خروج از تمام‌صفحه">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h5V4"/><path d="M20 9h-5V4"/><path d="M20 15h-5v5"/><path d="M4 15h5v5"/></svg>
+</button>
 
 <!-- Sheet Backdrop -->
 <div class="sheet-backdrop" id="backdrop"></div>
@@ -1985,10 +2054,10 @@
 
       <div class="toggle-row">
         <div>
-          <div class="t-label">خطوط شبکه (Grid)</div>
-          <div class="t-desc">خطوط افقی و عمودی پشت کندل‌ها</div>
+          <div class="t-label">خطوط شبکه (گرید)</div>
+          <div class="t-desc">خطوط افقی و عمودی پشت کندل‌ها — پیش‌فرض خاموش</div>
         </div>
-        <button class="switch" role="switch" data-toggle-key="showGrid" aria-checked="true" aria-label="نمایش خطوط شبکه" type="button"></button>
+        <button class="switch" role="switch" data-toggle-key="showGrid" aria-checked="false" aria-label="نمایش خطوط شبکه" type="button"></button>
       </div>
 
       <div class="toggle-row">
@@ -2216,10 +2285,11 @@
     grid: "#1c2030",
     axis: "#9aa3b8",
     liveLine: "#e5b84b",
-    showGrid: true,
+    showGrid: false, // v5: pure obsidian chart by default (toggle in Settings)
     showVolume: true,
     showLiveLine: true,
-    hollowUp: false
+    hollowUp: false,
+    gridPrefV5: true // marker: grid default changed to OFF exactly once, preserving older color prefs
   };
   const QUICK_SWATCHES = {
     bull: ["#26a69a", "#00e676", "#00e5ff", "#e5b84b", "#2962ff"],
@@ -2237,6 +2307,13 @@
     if (saved && typeof saved === "object") {
       for (const k of Object.keys(DEFAULT_APPEARANCE)) {
         if (typeof saved[k] === typeof DEFAULT_APPEARANCE[k]) st[k] = saved[k];
+      }
+      // v5 one-time migration: old saved prefs (v4 had grid ON by default) switch to the new
+      // grid-OFF default while every color / theme preference is kept intact.
+      if (!saved.gridPrefV5) {
+        st.showGrid = false;
+        st.gridPrefV5 = true;
+        lsSet(APPEARANCE_KEY, { ...saved, showGrid: false, gridPrefV5: true });
       }
     } else {
       // First run after the redesign: honour the existing Volume indicator state
@@ -2425,6 +2502,9 @@
   const FUTURE_PCT = 0.22;
   let scrollShift = 0; // positive: shifted left into history, negative: panned into blank future space
   let crosshair = null; // { x, y, idx }
+  // v5: TradingView-style manual vertical price scale (null = auto-scale). Factor > 1 = tighter range / taller candles
+  let manualYScale = null;
+  const YSCALE_MIN = 0.15, YSCALE_MAX = 12;
 
   // ---------- Drawing engine (TradingView-style, 13 tools + quick hline) ----------
   const FONT_MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -3955,9 +4035,10 @@
 
     if (!candles.length) { geom = null; return; }
 
-    const axisRight = 72;
+    // v5: slim right price axis — final width is sized tightly to its widest label once the range is known
+    let axisRight = 56;
     const timeH = 24;
-    const plotW = Math.max(60, W - axisRight);
+    let plotW = Math.max(60, W - axisRight);
 
     const isDerivedNonTime = DERIVED_NONTIME_TYPES.indexOf(chartType) !== -1;
     const isSlotDerived = SLOT_DERIVED_TYPES.indexOf(chartType) !== -1;
@@ -3981,7 +4062,7 @@
 
     const endIdx = n - 1 - scrollShift;
     const startIdx = Math.max(0, Math.floor(endIdx - vis + rightBlank + 1));
-    const step = plotW / vis;
+    let step = plotW / vis;
 
     const idxToX = (i) => (i - startIdx + 0.5) * step;
     const xToIdx = (x) => Math.round(x / step + startIdx - 0.5);
@@ -4000,12 +4081,12 @@
     // Derived series for special chart types (Heikin Ashi, Renko, Line break, Kagi, PnF, Range)
     const derived = getChartDerived(chartType);
     const rawLast = Math.min(endIdx, n - 1);
-    let slotStart = 0, slotEnd = -1, slotStep = step;
+    let slotStart = 0, slotEnd = -1, slotStep = step, slotVis = vis;
     const slotArr = derived ? (derived.bars || derived.cols || []) : [];
     if (isSlotDerived && slotArr.length) {
       // PnF columns get their own column-count-based slot grid (wider X/O columns, like TradingView)
       const isPnf = chartType === "pnf";
-      const slotVis = isPnf ? Math.max(18, Math.min(70, Math.round(slotArr.length * 0.85))) : vis;
+      slotVis = isPnf ? Math.max(18, Math.min(70, Math.round(slotArr.length * 0.85))) : vis;
       const slotBlank = Math.max(2, Math.min(22, Math.round(slotVis * FUTURE_PCT)));
       const slotMaxFuture = Math.max(0, Math.floor(slotVis - slotBlank - 3));
       const dMaxShift = Math.max(0, slotArr.length - 10);
@@ -4072,6 +4153,31 @@
     pMin -= pad;
     pMax += pad;
 
+    // v5: manual vertical scale — exponential, anchored around the visible mid-price
+    if (manualYScale !== null) {
+      const midP = (pMin + pMax) / 2;
+      const halfP = ((pMax - pMin) / 2) / manualYScale;
+      pMin = midP - halfP;
+      pMax = midP + halfP;
+    }
+
+    // v5: size the slim price axis tightly to its widest formatted label (9.5px compact mono)
+    ctx.save();
+    ctx.font = "500 9.5px " + MONO_FONT;
+    let maxAxisLabelW = 0;
+    for (let r = 0; r <= 5; r++) {
+      const lw = ctx.measureText(fmtPrice(pMin + (pMax - pMin) * (r / 5))).width;
+      if (lw > maxAxisLabelW) maxAxisLabelW = lw;
+    }
+    ctx.font = "700 9px " + MONO_FONT;
+    const liveLabelW = ctx.measureText(fmtPrice(candles[n - 1][4])).width;
+    if (liveLabelW > maxAxisLabelW) maxAxisLabelW = liveLabelW;
+    ctx.restore();
+    axisRight = Math.max(50, Math.min(64, Math.ceil(maxAxisLabelW) + 8));
+    plotW = Math.max(60, W - axisRight);
+    step = plotW / vis;
+    if (isSlotDerived && slotArr.length) slotStep = plotW / slotVis;
+
     const priceToY = (p) => mainPlotTop + (pMax - p) / (pMax - pMin) * (mainPlotBottom - mainPlotTop);
     const yToPrice = (y) => pMax - (y - mainPlotTop) / (mainPlotBottom - mainPlotTop) * (pMax - pMin);
 
@@ -4082,10 +4188,10 @@
       tOfX: (x) => fracIdxToTime(x / step + startIdx - 0.5)
     };
 
-    // Gridlines (horizontal) + price axis labels
+    // Gridlines (horizontal) + price axis labels (v5: crisp compact 9.5px mono, tight padding)
     const showGrid = !!theme.showGrid;
     ctx.lineWidth = 1;
-    ctx.font = "11px " + MONO_FONT;
+    ctx.font = "500 9.5px " + MONO_FONT;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
@@ -4101,7 +4207,7 @@
         ctx.stroke();
       }
       ctx.fillStyle = theme.axis;
-      ctx.fillText(fmtPrice(p), plotW + 6, y);
+      ctx.fillText(fmtPrice(p), plotW + 4.5, y);
     }
 
     // Gridlines (vertical) + time labels
@@ -4157,6 +4263,13 @@
       }
     }
 
+    // v5: clip the main price pane (series, overlays, drawings) so a tight manual Y-scale never
+    // draws candles over the sub-panes or the time axis
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, mainPlotTop, W, mainPlotBottom - mainPlotTop);
+    ctx.clip();
+
     // Bollinger Bands
     if (!isDerivedNonTime && indData.bb) {
       ctx.save();
@@ -4198,7 +4311,7 @@
     // User drawings (13 TradingView-style tools) + active draft preview
     paintDrawings();
 
-    // Current live price line + right axis badge
+    // Current live price line (clipped to the main pane) + right axis badge
     const last = candles[n - 1];
     const lastY = priceToY(last[4]);
     if (theme.showLiveLine) {
@@ -4215,20 +4328,25 @@
         ctx.setLineDash([]);
         ctx.restore();
       }
-      const pillH = 30;
+    }
+    // v5: release the main-pane clip before the axis pills / sub-panes are painted
+    ctx.restore();
+    if (theme.showLiveLine) {
+      const liveColor = theme.liveLine;
+      const pillH = 26;
       const clampedY = Math.max(mainPlotTop + pillH / 2, Math.min(mainPlotBottom - pillH / 2, lastY));
       ctx.save();
-      rrPath(ctx, plotW + 2.5, clampedY - pillH / 2, axisRight - 5, pillH, 6);
+      rrPath(ctx, plotW + 2, clampedY - pillH / 2, axisRight - 4, pillH, 5.5);
       ctx.fillStyle = liveColor; ctx.fill();
       ctx.fillStyle = contrastTextOn(liveColor);
-      ctx.font = "bold 10px " + MONO_FONT;
+      ctx.font = "700 9px " + MONO_FONT;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(fmtPrice(last[4]), plotW + axisRight / 2, clampedY - 6);
+      ctx.fillText(fmtPrice(last[4]), plotW + axisRight / 2, clampedY - 5.2);
       ctx.globalAlpha = 0.82;
-      ctx.font = "bold 8.5px " + MONO_FONT;
+      ctx.font = "600 8px " + MONO_FONT;
       const closeAt = last[0] + tfMs();
-      ctx.fillText(fmtCountdown(closeAt - Date.now()), plotW + axisRight / 2, clampedY + 6.5);
+      ctx.fillText(fmtCountdown(closeAt - Date.now()), plotW + axisRight / 2, clampedY + 5.6);
       ctx.restore();
     }
 
@@ -4260,14 +4378,15 @@
         drawLineSeries(rsi, "#ba68c8", 1.5, startIdx, endIdx, idxToX, yMap);
         const lastRsi = rsi[n - 1];
         ctx.fillStyle = "#ba68c8";
-        ctx.font = "bold 10px " + MONO_FONT;
+        ctx.font = "600 9.5px " + MONO_FONT;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(`RSI(14) ${lastRsi !== null ? lastRsi.toFixed(1) : "—"}`, 8, curY + 4);
         ctx.fillStyle = theme.axis;
+        ctx.font = "500 9.5px " + MONO_FONT;
         ctx.textBaseline = "middle";
-        ctx.fillText("70", plotW + 6, yMap(70));
-        ctx.fillText("30", plotW + 6, yMap(30));
+        ctx.fillText("70", plotW + 4.5, yMap(70));
+        ctx.fillText("30", plotW + 4.5, yMap(30));
       } else if (pKey === "macd") {
         const m = calcMACD(closes, 12, 26, 9);
         let mn = Infinity, mx = -Infinity;
@@ -4294,7 +4413,7 @@
         drawLineSeries(m.sigLine, "#ff9800", 1.3, startIdx, endIdx, idxToX, yMap);
         const lm = m.macdLine[n - 1], ls = m.sigLine[n - 1];
         ctx.fillStyle = "#29b6f6";
-        ctx.font = "bold 10px " + MONO_FONT;
+        ctx.font = "600 9.5px " + MONO_FONT;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(`MACD ${lm !== null ? lm.toFixed(2) : "—"} / ${ls !== null ? ls.toFixed(2) : "—"}`, 8, curY + 4);
@@ -4332,9 +4451,9 @@
         if (cy >= mainPlotTop && cy <= mainPlotBottom) {
           const cp = yToPrice(cy);
           ctx.fillStyle = crossPillBg;
-          ctx.fillRect(plotW + 2, cy - 9, axisRight - 4, 18);
+          ctx.fillRect(plotW + 2, cy - 8, axisRight - 4, 16);
           ctx.fillStyle = "#fff";
-          ctx.font = "10px " + MONO_FONT;
+          ctx.font = "600 9.5px " + MONO_FONT;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(fmtPrice(cp), plotW + axisRight / 2, cy);
@@ -4389,6 +4508,16 @@
   let dragStartX = 0;
   let dragStartShift = 0;
   let movedDist = 0;
+  // v5: right price axis drag-to-scale gesture state
+  let axisDrag = null; // { pointerId, startX, startY, startScale, moved }
+  let lastAxisTapAt = 0;
+  const yScaleHint = $("yScaleHint");
+  function showYScaleHint(on) { if (yScaleHint) yScaleHint.classList.toggle("show", !!on); }
+  function inPriceAxis(e) {
+    if (!geom) return false;
+    const rect = canvas.getBoundingClientRect();
+    return (e.clientX - rect.left) >= geom.plotW - 2;
+  }
 
   function evtPoint(e) {
     const rect = canvas.getBoundingClientRect();
@@ -4471,6 +4600,19 @@
   canvas.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
+    // v5: dragging on the right price axis scales prices vertically — never pans or creates drawings
+    if (inPriceAxis(e)) {
+      e.preventDefault();
+      axisDrag = {
+        pointerId: e.pointerId,
+        startX: e.clientX, startY: e.clientY,
+        startScale: manualYScale === null ? 1 : manualYScale,
+        moved: false
+      };
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      return;
+    }
+
     if (drawTool !== "none") {
       if (drawPointerId !== null) return; // one finger only while drawing
       const pt = evtPoint(e);
@@ -4530,6 +4672,24 @@
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+
+    if (axisDrag && e.pointerId === axisDrag.pointerId) {
+      const dy = e.clientY - axisDrag.startY;
+      if (!axisDrag.moved && Math.abs(dy) > 2) axisDrag.moved = true;
+      if (axisDrag.moved) {
+        // drag UP (dy < 0) -> bigger factor -> tighter range -> taller candles
+        manualYScale = clamp(axisDrag.startScale * Math.exp(-dy * 0.008), YSCALE_MIN, YSCALE_MAX);
+        showYScaleHint(true);
+        scheduleDraw();
+      }
+      return;
+    }
+
+    // Subtle desktop cursor cue: the right price axis is a vertical scale handle
+    if (e.pointerType === "mouse") {
+      if (x >= geom.plotW - 2) canvas.style.cursor = "ns-resize";
+      else if (canvas.style.cursor) canvas.style.cursor = "";
+    }
 
     if (dragDraw) {
       const g2 = geom;
@@ -4618,9 +4778,14 @@
         scheduleDraw();
       }
     } else if (e.pointerType === "mouse") {
-      const idx = geom.xToIdx(x);
-      crosshair = { x, y, idx };
-      scheduleDraw();
+      const overAxis = x >= geom.plotW - 2;
+      if (overAxis) {
+        if (crosshair) { crosshair = null; scheduleDraw(); }
+      } else {
+        const idx = geom.xToIdx(x);
+        crosshair = { x, y, idx };
+        scheduleDraw();
+      }
     }
   });
 
@@ -4628,6 +4793,28 @@
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+
+    if (axisDrag && e.pointerId === axisDrag.pointerId) {
+      const ad = axisDrag;
+      axisDrag = null;
+      showYScaleHint(false);
+      if (!ad.moved) {
+        // double-tap on the price axis resets the manual scale back to auto-scale
+        const now = performance.now();
+        const near = Math.hypot(e.clientX - ad.startX, e.clientY - ad.startY) < 24;
+        if (now - lastAxisTapAt < 360 && near) {
+          manualYScale = null;
+          lastAxisTapAt = 0;
+          crosshair = null;
+          scheduleDraw();
+        } else {
+          lastAxisTapAt = now;
+        }
+      } else {
+        lastAxisTapAt = 0;
+      }
+      return;
+    }
 
     if (dragDraw) {
       dragDraw = null;
@@ -4714,6 +4901,11 @@
   });
 
   canvas.addEventListener("pointercancel", e => {
+    if (axisDrag && e.pointerId === axisDrag.pointerId) {
+      axisDrag = null;
+      showYScaleHint(false);
+      return;
+    }
     if (dragDraw) { dragDraw = null; saveDrawings(); scheduleDraw(); return; }
     if (drawTool !== "none") {
       if (e.pointerId !== drawPointerId) return;
@@ -4735,8 +4927,10 @@
     dragging = false;
   });
 
-  canvas.addEventListener("pointerleave", () => {
+  canvas.addEventListener("pointerleave", e => {
+    if (axisDrag) return;
     if (drawTool !== "none") return;
+    if (e && e.pointerType === "mouse") canvas.style.cursor = "";
     if (!dragging) { crosshair = null; scheduleDraw(); }
   });
 
@@ -5117,6 +5311,7 @@
         symbol = s;
         lsSet("tv_symbol", symbol);
         scrollShift = 0;
+        manualYScale = null;
         crosshair = null;
         if (drawTool !== "none") finishTool();
         draft = null;
@@ -5328,6 +5523,7 @@
     lsSet("tv_interval", interval);
     $("activeIntervalBadge").textContent = interval;
     scrollShift = 0;
+    manualYScale = null;
     crosshair = null;
     updateToolbarPills();
     renderTfGrid();
@@ -5394,6 +5590,7 @@
     if (tp && tp.classList.contains("open")) return;
     if (drawTool !== "none") { draft = null; finishTool(); }
     else if (selectedId) deselectDrawing();
+    else if (fullChart) setFullChart(false);
   });
   $("backdrop").addEventListener("click", closeSheets);
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
@@ -5424,9 +5621,40 @@
   $("btnResetZoom").addEventListener("click", () => {
     visibleCount = 90;
     scrollShift = 0;
+    manualYScale = null; // v5: also back to auto-scale vertically
     crosshair = null;
     scheduleDraw();
   });
+
+  // v5: True Full-Chart (Zen) mode — chart fills 100dvh, only the tiny corner exit button stays
+  let fullChart = false;
+  function setFullChart(on) {
+    fullChart = !!on;
+    document.body.classList.toggle("fullchart", fullChart);
+    if (fullChart) {
+      closeSheets();
+      crosshair = null;
+      try {
+        if (TG && typeof TG.requestFullscreen === "function") {
+          const r = TG.requestFullscreen();
+          if (r && typeof r.catch === "function") r.catch(() => {});
+        }
+      } catch (e) {}
+    } else {
+      try {
+        if (TG && typeof TG.exitFullscreen === "function") {
+          const r = TG.exitFullscreen();
+          if (r && typeof r.catch === "function") r.catch(() => {});
+        }
+      } catch (e) {}
+    }
+    // Force layout flush + resize right away, then once more next frame for safety
+    resizeCanvas();
+    requestAnimationFrame(() => { resizeCanvas(); });
+    scheduleDraw();
+  }
+  $("btnFullChart").addEventListener("click", () => setFullChart(true));
+  $("btnExitFullChart").addEventListener("click", () => setFullChart(false));
 
   $("btnTfPill").addEventListener("click", () => { renderTfGrid(); openSheet("sheetTimeframe"); });
   $("btnTypePill").addEventListener("click", () => { renderChartTypeGrid(); openSheet("sheetChartType"); });
