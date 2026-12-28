@@ -7431,7 +7431,7 @@
     const dsym = dispSym(symbol);
     const base = dsym.replace(/USDT$/, "");
     const meta = metaOf(symbol);
-    const logoImg = await loadImageCORS(coinLogoUrl(base, 0), 2400);
+    const logoImg = await loadImageCORS(coinLogoUrl(base.toLowerCase(), 0), 2400);
     const lx = pad, ly = 36, ls = 72;
     g.save();
     g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, Math.PI * 2); g.closePath();
