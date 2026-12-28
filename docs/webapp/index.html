@@ -1537,6 +1537,22 @@
   .ct-card .ct-note { font-size: 8px; color: var(--muted); white-space: nowrap; line-height: 1.2; }
   .ct-card.active .ct-en, .ct-card.active .ct-note { color: var(--text); opacity: 0.85; }
 
+  /* Multi-market source chips (Spot / Perp per exchange) */
+  .sym-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+  .sym-line1 { display: flex; align-items: center; gap: 5px; }
+  .src-badge { font-family: var(--font-ui); font-size: 9px; font-weight: 700; padding: 1px 6px; line-height: 1.35; white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+  .src-badge.spot { border-color: rgba(56, 189, 248, 0.48); background: rgba(56, 189, 248, 0.13); }
+  .src-badge.perp { border-color: rgba(245, 158, 11, 0.58); background: rgba(245, 158, 11, 0.17); }
+  .wl-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .wl-sym-line { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+  .src-chip {
+    font-family: var(--font-ui); font-size: 9px; font-weight: 700; line-height: 1.35;
+    padding: 1px 5px; border-radius: 6px; white-space: nowrap;
+    border: 1px solid var(--border-strong); background: var(--surface-3); color: var(--text);
+  }
+  .src-chip.spot { border-color: rgba(56, 189, 248, 0.48); background: rgba(56, 189, 248, 0.13); }
+  .src-chip.perp { border-color: rgba(245, 158, 11, 0.58); background: rgba(245, 158, 11, 0.17); }
+
   /* Coin logos */
   .coin-ico {
     width: var(--cs, 22px); height: var(--cs, 22px); border-radius: 50%;
@@ -1664,8 +1680,13 @@
   <header class="topbar">
     <button class="sym-btn" id="openWatchlistTop" type="button" aria-label="انتخاب نماد">
       <span class="coin-ico sym-logo" id="symLogo" style="--cs:22px" aria-hidden="true"></span>
-      <span class="sym-name" id="activeSymbol">BTCUSDT</span>
-      <span class="sym-badge" id="activeIntervalBadge">1h</span>
+      <span class="sym-txt">
+        <span class="sym-line1">
+          <span class="sym-name" id="activeSymbol">BTCUSDT</span>
+          <span class="sym-badge" id="activeIntervalBadge">1h</span>
+        </span>
+        <span class="sym-badge src-badge spot" id="activeSourceBadge">Binance · Spot</span>
+      </span>
     </button>
 
     <div class="price-block">
@@ -1773,7 +1794,7 @@
         <span id="sidebarCount" style="color:var(--muted);font-family:var(--font-mono)"></span>
       </div>
       <div class="sidebar-search">
-        <input class="search-input" id="searchDesktop" type="search" placeholder="جستجوی جفت ارز (مثلاً SOL یا PAXG)">
+        <input class="search-input" id="searchDesktop" type="search" placeholder="جستجوی ارز در ۱۰ صرافی (مثل BTC، RIVER، COAI)">
       </div>
       <div class="wl-list" id="wlDesktop"></div>
     </aside>
@@ -1830,12 +1851,12 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></span>
-      <span>واچ‌لیست و جستجوی بازار (USDT)</span>
+      <span>واچ‌لیست و جستجوی بازار (USDT · Spot و Perp)</span>
     </span>
     <button class="icon-btn sm" data-close="sheetWatchlist" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body" style="display:flex;flex-direction:column;gap:8px;">
-    <input class="search-input" id="searchMobile" type="search" placeholder="جستجوی نماد (مثل ETH، DOGE، PAXG طلا)">
+    <input class="search-input" id="searchMobile" type="search" placeholder="جستجوی نماد در ۱۰ صرافی (مثل BTC، RIVER، COAI)">
     <div id="searchStatus" style="font-size:12px;color:var(--muted);display:none"></div>
     <div class="wl-list" id="wlMobile"></div>
   </div>
@@ -2104,17 +2125,21 @@
   ];
   let apiBaseIdx = 0;
 
-  async function apiGet(path) {
+  async function apiGet(path, timeoutMs = 8000) {
     let lastErr = null;
     for (let i = 0; i < API_BASES.length; i++) {
       const idx = (apiBaseIdx + i) % API_BASES.length;
+      const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch {} }, timeoutMs || 8000);
       try {
-        const res = await fetch(API_BASES[idx] + path, { cache: "no-store" });
+        const res = await fetch(API_BASES[idx] + path, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+        clearTimeout(timer);
         if (res.ok) { apiBaseIdx = idx; return res; }
         // 400/404 are real answers from the API (bad symbol/params): do not rotate
         if (res.status === 400 || res.status === 404) { apiBaseIdx = idx; return res; }
         lastErr = new Error("HTTP " + res.status);
       } catch (e) {
+        clearTimeout(timer);
         lastErr = e;
       }
     }
@@ -2215,7 +2240,7 @@
   // Deep-link / startapp parameters: ?symbol=BTCUSDT&interval=4h or startapp=BTCUSDT_4h
   const VALID_TF = ["1m","3m","5m","15m","30m","1h","2h","3h","4h","6h","8h","12h","1d","3d","1w"];
   function parseDeepLink() {
-    const res = { symbol: null, interval: null };
+    const res = { symbol: null, interval: null, src: null };
     function applySymbol(raw) {
       let s = String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!s) return;
@@ -2230,6 +2255,8 @@
       const sp = new URLSearchParams(window.location.search || "");
       applySymbol(sp.get("symbol") || sp.get("s") || sp.get("coin"));
       applyInterval(sp.get("interval") || sp.get("tf") || sp.get("i"));
+      const srcRaw = String(sp.get("src") || sp.get("market") || "").trim().toLowerCase();
+      if (srcRaw && srcRaw !== "b") res.src = srcRaw;
       const hashQ = window.location.hash ? window.location.hash.replace(/^#/, "") : "";
       const hp = new URLSearchParams(hashQ);
       const startParam = sp.get("tgWebAppStartParam") || hp.get("tgWebAppStartParam") ||
@@ -2694,7 +2721,7 @@
     pepe: ["#3d8130", "P"], wif: ["#c34b2b", "W"], bonk: ["#f7a600", "B"], etc: ["#328332", "E"]
   };
   function symBase(sym) {
-    let s = String(sym || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    let s = String(sym || "").split("|")[0].toUpperCase().replace(/[^A-Z0-9]/g, "");
     s = s.replace(/^(1000000|1000)/, "");
     const quotes = ["FDUSD", "USDT", "USDC", "BUSD", "TUSD", "USDP", "DAI"];
     for (const q of quotes) {
@@ -5117,217 +5144,717 @@
     return out.map(x => [x.t, x.o, x.h, x.l, x.c, x.v, x.ct || (x.t + bucketMs), x.tr, x.bv]);
   }
 
-  // ---------- Multi-exchange live market adapter (CORS-enabled: Binance Spot + Bitget Spot/Futures + Gate.io Spot) ----------
-  const SYM_SRC_KEY = "tv_sym_sources_v1";
-  const SRC_LABEL = { b: "Binance", bg: "Bitget", bgf: "Bitget Perp", gt: "Gate" };
-  let symSources = lsGet(SYM_SRC_KEY, {}) || {};
-  function getSymSrc(sym) {
-    return (symSources && symSources[sym]) || "b";
+  // ---------- Multi-exchange live market adapter (v9: 10 exchanges / 14 markets, browser-CORS verified) ----------
+  // Verified from Origin https://aliaatwo.github.io (HTTP 200 + ACAO "*" or origin echo + OHLCV):
+  //   Binance Spot | Bitget Spot + USDT-Futures | OKX Spot + Swap | Gate Spot + USDT-Futures |
+  //   HTX Spot + Linear Swap | Coinbase Spot | Kraken Spot | Crypto.com Spot | Gemini Spot | Upbit Spot
+  const SYM_SRC_KEY = "tv_sym_sources_v2";       // v9: key -> src (legacy v1 is only read once for migration)
+  const LEGACY_SRC_KEY = "tv_sym_sources_v1";
+  const CAT_KEY = "tv_usdt_symbols_v3";          // v9: multi-market catalog (spot + perp, unique keys)
+  const CAT_VERSION = 3;
+  const CAT_TTL_MS = 6 * 60 * 60 * 1000;
+  const CAT_PARTIAL_TTL_MS = 20 * 60 * 1000;
+  const SRC_TIMEOUT_MS = 8000;
+  const SRC_META = {
+    b:    { ex: "Binance",    mkt: "spot", label: "Binance · Spot" },
+    bg:   { ex: "Bitget",     mkt: "spot", label: "Bitget · Spot" },
+    bgf:  { ex: "Bitget",     mkt: "perp", label: "Bitget · Perp" },
+    okx:  { ex: "OKX",        mkt: "spot", label: "OKX · Spot" },
+    okxf: { ex: "OKX",        mkt: "perp", label: "OKX · Perp" },
+    gt:   { ex: "Gate",       mkt: "spot", label: "Gate · Spot" },
+    gtf:  { ex: "Gate",       mkt: "perp", label: "Gate · Perp" },
+    htx:  { ex: "HTX",        mkt: "spot", label: "HTX · Spot" },
+    htxf: { ex: "HTX",        mkt: "perp", label: "HTX · Perp" },
+    cb:   { ex: "Coinbase",   mkt: "spot", label: "Coinbase · Spot" },
+    kr:   { ex: "Kraken",     mkt: "spot", label: "Kraken · Spot" },
+    cdc:  { ex: "Crypto.com", mkt: "spot", label: "Crypto.com · Spot" },
+    gm:   { ex: "Gemini",     mkt: "spot", label: "Gemini · Spot" },
+    up:   { ex: "Upbit",      mkt: "spot", label: "Upbit · Spot" }
+  };
+  // Order used for exact-match search results: Binance Spot first (legacy default key), then Perps, then other Spots
+  const SRC_ORDER = ["b", "okxf", "bgf", "gtf", "htxf", "okx", "bg", "gt", "htx", "cb", "kr", "cdc", "up", "gm"];
+  const SRC_RANK = {};
+  SRC_ORDER.forEach((s, i) => { SRC_RANK[s] = i; });
+
+  let symSources = lsGet(SYM_SRC_KEY, {});
+  if (!symSources || typeof symSources !== "object") symSources = {};
+
+  function dispSym(key) { return String(key || "").split("|")[0]; }
+  function keySrc(key) {
+    const s = String(key || "");
+    const i = s.indexOf("|");
+    if (i !== -1) return s.slice(i + 1);
+    return symSources[s] || "b";
   }
-  function setSymSrc(sym, src) {
-    if (!sym || !src) return;
-    if (symSources[sym] !== src) {
-      symSources[sym] = src;
-      lsSet(SYM_SRC_KEY, symSources);
+  function makeKey(disp, src) { return src === "b" ? disp : (disp + "|" + src); }
+  function setSymSrc(key, src) {
+    if (!key || !src || !SRC_META[src]) return;
+    if (symSources[key] !== src) { symSources[key] = src; lsSet(SYM_SRC_KEY, symSources); }
+  }
+  function srcOf(keyOrSrc) {
+    const v = String(keyOrSrc || "");
+    return SRC_META[v] ? v : keySrc(v);
+  }
+  function metaOf(keyOrSrc) { return SRC_META[srcOf(keyOrSrc)] || SRC_META.b; }
+  function labelOf(keyOrSrc) { return metaOf(keyOrSrc).label; }
+  function mktOf(keyOrSrc) { return metaOf(keyOrSrc).mkt; }
+
+  function nativeSymbolFor(disp, base, src) {
+    const d = String(disp || "").toUpperCase();
+    const b = String(base || d.replace(/USDT$/, "")).toUpperCase();
+    switch (src) {
+      case "okx": return b + "-USDT";
+      case "okxf": return b + "-USDT-SWAP";
+      case "gt": case "gtf": case "cdc": return b + "_USDT";
+      case "htx": return d.toLowerCase();
+      case "htxf": return b + "-USDT";
+      case "cb": return b + "-USDT";
+      case "kr": return (b === "BTC" ? "XBT" : b) + "USDT";
+      case "gm": return d.toLowerCase();
+      case "up": return "USDT-" + b;
+      default: return d;
     }
   }
-  function intervalMsOf(iv) {
-    const map = { "1m": 60000, "3m": 180000, "5m": 300000, "15m": 900000, "30m": 1800000,
-      "1h": 3600000, "2h": 7200000, "3h": 10800000, "4h": 14400000, "6h": 21600000,
-      "8h": 28800000, "12h": 43200000, "1d": 86400000, "3d": 259200000, "1w": 604800000, "1M": 2592000000 };
-    return map[iv] || 3600000;
+
+  // ---------- Catalog state (unique market keys: "BTCUSDT" = Binance Spot default, "BTCUSDT|okxf" = OKX Perp, ...) ----------
+  let catItems = [];
+  let catalogByKey = new Map();
+  let catBySrc = {};
+  let catStatus = {};
+  let catLoadedAt = 0;
+  let catReadyPromise = null;
+  let catalogOnProgress = null;
+
+  function fallbackItem(key) {
+    const sym = dispSym(key).toUpperCase();
+    const src = keySrc(key);
+    const base = sym.replace(/USDT$/, "");
+    return { key, symbol: sym, base, quote: "USDT", src, srcSym: nativeSymbolFor(sym, base, src), meta: {} };
   }
-  const BG_SPOT_IV = { "1m":"1min","3m":"3min","5m":"5min","15m":"15min","30m":"30min","1h":"1h","2h":"2h","4h":"4h","6h":"6h","12h":"12h","1d":"1day","3d":"3day","1w":"1week","1M":"1M" };
-  const BG_MIX_IV  = { "1m":"1m","3m":"3m","5m":"5m","15m":"15m","30m":"30m","1h":"1H","2h":"2H","4h":"4H","6h":"6H","12h":"12H","1d":"1D","3d":"3D","1w":"1W","1M":"1M" };
-  const GATE_IV    = { "1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","2h":"2h","4h":"4h","8h":"8h","1d":"1d","1w":"7d","1M":"30d" };
-  function gatePair(sym) {
-    const s = String(sym || "").toUpperCase();
-    return s.endsWith("USDT") ? (s.slice(0, -4) + "_USDT") : s;
+  function itemFor(key) {
+    return catalogByKey.get(key) || fallbackItem(key);
   }
-  async function fetchJson(url) {
-    const r = await fetch(url, { cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
-  }
-  async function fetchFromBinance(reqSymbol, fetchIv, reqLimit) {
-    const klRes = await apiGet(`/klines?symbol=${encodeURIComponent(reqSymbol)}&interval=${encodeURIComponent(fetchIv)}&limit=${reqLimit}`);
-    const klData = await klRes.json();
-    if (!klRes.ok || !Array.isArray(klData) || !klData.length) {
-      throw new Error((klData && klData.msg) || "Binance empty");
+
+  function rebuildCatalog() {
+    catItems = [];
+    for (const s of SRC_ORDER) {
+      if (catBySrc[s] && catBySrc[s].length) catItems.push.apply(catItems, catBySrc[s]);
     }
-    let tk = null;
-    try {
-      const tkRes = await apiGet(`/ticker/24hr?symbol=${encodeURIComponent(reqSymbol)}`);
-      if (tkRes.ok) {
-        const j = await tkRes.json();
-        if (j && !j.code && j.symbol) tk = normalizeTicker(j);
-      }
-    } catch {}
-    const ivMs = intervalMsOf(fetchIv);
-    const bars = klData.map(k => [Number(k[0]), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5]),
-      Number(k[6]) || (Number(k[0]) + ivMs), parseFloat(k[8]) || 0, parseFloat(k[9]) || 0]);
-    return { bars, tk, src: "b" };
+    catalogByKey = new Map();
+    for (const it of catItems) catalogByKey.set(it.key, it);
   }
-  async function fetchFromBitgetSpot(reqSymbol, fetchIv, reqLimit) {
-    const iv = BG_SPOT_IV[fetchIv] || "1h";
-    const lim = Math.min(1000, Math.max(50, reqLimit));
-    const klJson = await fetchJson(`https://api.bitget.com/api/v2/spot/market/candles?symbol=${encodeURIComponent(reqSymbol)}&granularity=${encodeURIComponent(iv)}&limit=${lim}`);
-    const rows = klJson && Array.isArray(klJson.data) ? klJson.data : [];
-    if (klJson.code !== "00000" || !rows.length) throw new Error("Bitget spot empty");
-    const ivMs = intervalMsOf(fetchIv);
-    const bars = rows.map(k => [Number(k[0]), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5]),
-      Number(k[0]) + ivMs, 0, 0]).sort((a, b) => a[0] - b[0]);
-    let tk = null;
+
+  function readCatalogCache() {
     try {
-      const tj = await fetchJson(`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${encodeURIComponent(reqSymbol)}`);
-      const t = tj && tj.data && tj.data[0];
-      if (t) {
-        const last = toNum(t.lastPr);
-        const pct = toNum(t.change24h) * 100;
-        const open = toNum(t.open) || (last / (1 + toNum(t.change24h) || 1));
-        tk = {
-          symbol: reqSymbol, lastPrice: last,
-          priceChange: last - open, priceChangePercent: pct,
-          highPrice: toNum(t.high24h), lowPrice: toNum(t.low24h),
-          volume: toNum(t.baseVolume), quoteVolume: toNum(t.usdtVolume || t.quoteVolume)
-        };
-      }
-    } catch {}
-    return { bars, tk, src: "bg" };
+      const raw = localStorage.getItem(CAT_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || obj.v !== CAT_VERSION || !Array.isArray(obj.items) || !obj.items.length || !obj.ts) return null;
+      const status = obj.status || {};
+      const failed = SRC_ORDER.filter(s => status[s] !== "ok");
+      const ttl = failed.length ? CAT_PARTIAL_TTL_MS : CAT_TTL_MS;
+      if (Date.now() - obj.ts > ttl) return null;
+      return obj;
+    } catch { return null; }
   }
-  async function fetchFromBitgetMix(reqSymbol, fetchIv, reqLimit) {
-    const iv = BG_MIX_IV[fetchIv] || "1H";
-    const lim = Math.min(1000, Math.max(50, reqLimit));
-    const klJson = await fetchJson(`https://api.bitget.com/api/v2/mix/market/candles?symbol=${encodeURIComponent(reqSymbol)}&productType=USDT-FUTURES&granularity=${encodeURIComponent(iv)}&limit=${lim}`);
-    const rows = klJson && Array.isArray(klJson.data) ? klJson.data : [];
-    if (klJson.code !== "00000" || !rows.length) throw new Error("Bitget futures empty");
-    const ivMs = intervalMsOf(fetchIv);
-    const bars = rows.map(k => [Number(k[0]), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5]),
-      Number(k[0]) + ivMs, 0, 0]).sort((a, b) => a[0] - b[0]);
-    let tk = null;
+  function saveCatalogCache() {
+    if (!catItems.length) return;
     try {
-      const tj = await fetchJson(`https://api.bitget.com/api/v2/mix/market/ticker?symbol=${encodeURIComponent(reqSymbol)}&productType=USDT-FUTURES`);
-      const t = tj && tj.data && tj.data[0];
-      if (t) {
-        const last = toNum(t.lastPr);
-        const pct = toNum(t.change24h) * 100;
-        tk = {
-          symbol: reqSymbol, lastPrice: last,
-          priceChange: last * toNum(t.change24h), priceChangePercent: pct,
-          highPrice: toNum(t.high24h), lowPrice: toNum(t.low24h),
-          volume: toNum(t.baseVolume), quoteVolume: toNum(t.usdtVolume || t.quoteVolume)
-        };
-      }
+      localStorage.setItem(CAT_KEY, JSON.stringify({ v: CAT_VERSION, ts: Date.now(), items: catItems, status: catStatus }));
     } catch {}
-    return { bars, tk, src: "bgf" };
   }
-  async function fetchFromGateSpot(reqSymbol, fetchIv, reqLimit) {
-    const pair = gatePair(reqSymbol);
-    const iv = GATE_IV[fetchIv] || "1h";
-    const lim = Math.min(1000, Math.max(50, reqLimit));
-    const rows = await fetchJson(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${encodeURIComponent(pair)}&interval=${encodeURIComponent(iv)}&limit=${lim}`);
-    if (!Array.isArray(rows) || !rows.length) throw new Error("Gate spot empty");
-    const ivMs = intervalMsOf(fetchIv);
-    // Gate order: [t_sec, quoteVol, close, high, low, open, baseVol, isClosed]
-    const bars = rows.map(k => {
-      const t = Number(k[0]) * 1000;
-      return [t, parseFloat(k[5]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[2]), parseFloat(k[6]), t + ivMs, 0, 0];
-    }).sort((a, b) => a[0] - b[0]);
-    let tk = null;
-    try {
-      const arr = await fetchJson(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${encodeURIComponent(pair)}`);
-      const t = Array.isArray(arr) && arr[0];
-      if (t) {
-        const last = toNum(t.last);
-        const pct = toNum(t.change_percentage);
-        tk = {
-          symbol: reqSymbol, lastPrice: last,
-          priceChange: last * (pct / 100), priceChangePercent: pct,
-          highPrice: toNum(t.high_24h), lowPrice: toNum(t.low_24h),
-          volume: toNum(t.base_volume), quoteVolume: toNum(t.quote_volume)
-        };
+
+  function buildCatalogEntry(raw, src) {
+    const disp = String(raw.symbol || "").toUpperCase();
+    if (!disp || !/USDT$/.test(disp)) return null;
+    const key = makeKey(disp, src);
+    const base = String(raw.base || disp.slice(0, -4)).toUpperCase();
+    return { key, symbol: disp, base, quote: "USDT", src, srcSym: raw.srcSym || nativeSymbolFor(disp, base, src), meta: raw.meta || {} };
+  }
+
+  function notifyCatalogProgress(done) {
+    if (catalogOnProgress) { try { catalogOnProgress(!!done); } catch {} }
+  }
+
+  function startCatalogLoad(force) {
+    if (!force && catItems.length && catLoadedAt) return Promise.resolve(catItems);
+    if (!force) {
+      const cached = readCatalogCache();
+      if (cached) {
+        catStatus = cached.status || {};
+        catBySrc = {};
+        for (const it of cached.items) {
+          if (!it || !it.key || !SRC_META[it.src]) continue;
+          if (!catBySrc[it.src]) catBySrc[it.src] = [];
+          catBySrc[it.src].push(it);
+        }
+        rebuildCatalog();
+        catLoadedAt = cached.ts || Date.now();
+        return Promise.resolve(catItems);
       }
-    } catch {}
-    return { bars, tk, src: "gt" };
-  }
-  async function fetchMarketWithFallback(reqSymbol, fetchIv, reqLimit) {
-    const preferred = getSymSrc(reqSymbol);
-    const order = [preferred, "b", "bg", "bgf", "gt"].filter((v, i, a) => a.indexOf(v) === i);
-    const fns = { b: fetchFromBinance, bg: fetchFromBitgetSpot, bgf: fetchFromBitgetMix, gt: fetchFromGateSpot };
-    let lastErr = null;
-    for (const s of order) {
-      try {
-        const out = await fns[s](reqSymbol, fetchIv, reqLimit);
-        setSymSrc(reqSymbol, out.src);
-        return out;
-      } catch (e) { lastErr = e; }
     }
-    throw lastErr || new Error("دیتا پیدا نشد");
+    if (catReadyPromise && !force) return catReadyPromise;
+    catStatus = {};
+    catBySrc = {};
+    catItems = [];
+    catalogByKey = new Map();
+    const tasks = SRC_ORDER.map(src => {
+      catStatus[src] = "loading";
+      return Promise.resolve()
+        .then(() => CATALOG_LOADERS[src]())
+        .then(rawList => {
+          const map = new Map();
+          for (const raw of (rawList || [])) {
+            const it = buildCatalogEntry(raw, src);
+            if (it && !map.has(it.key)) map.set(it.key, it);
+          }
+          if (!map.size) throw new Error("empty catalog");
+          catBySrc[src] = Array.from(map.values());
+          catStatus[src] = "ok";
+          rebuildCatalog();
+          notifyCatalogProgress(false);
+        })
+        .catch(() => {
+          catStatus[src] = "fail";
+          notifyCatalogProgress(false);
+        });
+    });
+    const p = Promise.allSettled(tasks).then(() => {
+      catReadyPromise = null;
+      rebuildCatalog();
+      if (catItems.length) { catLoadedAt = Date.now(); saveCatalogCache(); }
+      notifyCatalogProgress(true);
+      return catItems;
+    });
+    catReadyPromise = p;
+    return p;
+  }
+
+  function ensureCatalog(force) {
+    if (force) catReadyPromise = null;
+    return startCatalogLoad(!!force);
+  }
+
+  // ---------- Network helpers (per-exchange 8s timeout so one slow/blocked exchange never locks the UI) ----------
+  async function fetchJson(url, ms = SRC_TIMEOUT_MS) {
+    const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch {} }, ms || SRC_TIMEOUT_MS);
+    try {
+      const r = await fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  }
+  function num(v, d) { return toNum(v, d); }
+  function sortBars(rows) {
+    return rows.filter(r => r && isFinite(r[0]) && r[0] > 0 && isFinite(r[4])).sort((a, b) => a[0] - b[0]);
+  }
+  function mkBar(t, o, h, l, c, v, ct, tr) {
+    const tt = Number(t);
+    return [tt, num(o), num(h), num(l), num(c), num(v), ct || (tt + 60000), num(tr), 0];
+  }
+
+  // ---------- Per-source klines + 24h ticker adapters ----------
+  const ADAPTERS = {
+    b: {
+      maxLimit: 1000,
+      iv: { "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "8h": "8h", "12h": "12h", "1d": "1d", "3d": "3d", "1w": "1w" },
+      klines: async (it, plan, limit) => {
+        const r = await apiGet(`/klines?symbol=${encodeURIComponent(it.srcSym)}&interval=${encodeURIComponent(plan.nativeIv)}&limit=${limit}`);
+        const data = await r.json();
+        if (!r.ok || !Array.isArray(data) || !data.length) throw new Error((data && data.msg) || "Binance empty");
+        return sortBars(data.map(k => [Number(k[0]), num(k[1]), num(k[2]), num(k[3]), num(k[4]), num(k[5]),
+          Number(k[6]) || (Number(k[0]) + plan.nativeMs), num(k[8]), num(k[9])]));
+      },
+      ticker: async (it) => {
+        const r = await apiGet(`/ticker/24hr?symbol=${encodeURIComponent(it.srcSym)}`);
+        if (!r.ok) return null;
+        const j = await r.json();
+        if (!j || j.code || !j.symbol) return null;
+        return normalizeTicker(j);
+      }
+    },
+    bg: {
+      maxLimit: 1000,
+      iv: { "1m": "1min", "3m": "3min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "12h": "12h", "1d": "1day", "3d": "3day", "1w": "1week" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://api.bitget.com/api/v2/spot/market/candles?symbol=${encodeURIComponent(it.srcSym)}&granularity=${encodeURIComponent(plan.nativeIv)}&limit=${limit}`);
+        const rows = j && Array.isArray(j.data) ? j.data : [];
+        if (j.code !== "00000" || !rows.length) throw new Error("Bitget spot empty");
+        return sortBars(rows.map(k => mkBar(Number(k[0]), k[1], k[2], k[3], k[4], k[5], Number(k[0]) + plan.nativeMs, 0)));
+      },
+      ticker: async (it) => {
+        const tj = await fetchJson(`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${encodeURIComponent(it.srcSym)}`);
+        const t = tj && tj.data && tj.data[0];
+        if (!t) return null;
+        const last = num(t.lastPr), pct = num(t.change24h) * 100;
+        const open = num(t.open) || (last / (1 + num(t.change24h)));
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - open, priceChangePercent: pct,
+          highPrice: num(t.high24h), lowPrice: num(t.low24h),
+          volume: num(t.baseVolume), quoteVolume: num(t.usdtVolume || t.quoteVolume)
+        };
+      }
+    },
+    bgf: {
+      maxLimit: 1000,
+      iv: { "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "2h": "2H", "4h": "4H", "6h": "6H", "12h": "12H", "1d": "1D", "3d": "3D", "1w": "1W" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://api.bitget.com/api/v2/mix/market/candles?symbol=${encodeURIComponent(it.srcSym)}&productType=USDT-FUTURES&granularity=${encodeURIComponent(plan.nativeIv)}&limit=${limit}`);
+        const rows = j && Array.isArray(j.data) ? j.data : [];
+        if (j.code !== "00000" || !rows.length) throw new Error("Bitget futures empty");
+        return sortBars(rows.map(k => mkBar(Number(k[0]), k[1], k[2], k[3], k[4], k[5], Number(k[0]) + plan.nativeMs, 0)));
+      },
+      ticker: async (it) => {
+        const tj = await fetchJson(`https://api.bitget.com/api/v2/mix/market/ticker?symbol=${encodeURIComponent(it.srcSym)}&productType=USDT-FUTURES`);
+        const t = tj && tj.data && tj.data[0];
+        if (!t) return null;
+        const last = num(t.lastPr), chg = num(t.change24h), pct = chg * 100;
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - last / (1 + chg), priceChangePercent: pct,
+          highPrice: num(t.high24h), lowPrice: num(t.low24h),
+          volume: num(t.baseVolume), quoteVolume: num(t.usdtVolume || t.quoteVolume)
+        };
+      }
+    },
+    okx: {
+      maxLimit: 300,
+      iv: { "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "2h": "2H", "4h": "4H", "6h": "6H", "12h": "12H", "1d": "1D", "3d": "3D", "1w": "1W" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(it.srcSym)}&bar=${encodeURIComponent(plan.nativeIv)}&limit=${Math.min(300, limit)}`);
+        const rows = j && Array.isArray(j.data) ? j.data : [];
+        if (j.code !== "0" || !rows.length) throw new Error("OKX empty");
+        const isSwap = mktOf(it.src) === "perp";
+        return sortBars(rows.map(k => [
+          Number(k[0]), num(k[1]), num(k[2]), num(k[3]), num(k[4]),
+          isSwap ? num(k[6]) : num(k[5]), Number(k[0]) + plan.nativeMs,
+          isSwap ? num(k[7]) : num(k[6]), 0
+        ]));
+      },
+      ticker: async (it) => {
+        const j = await fetchJson(`https://www.okx.com/api/v5/market/ticker?instId=${encodeURIComponent(it.srcSym)}`);
+        const t = j && j.code === "0" && j.data && j.data[0];
+        if (!t) return null;
+        const last = num(t.last), open = num(t.open24h);
+        const isSwap = mktOf(it.src) === "perp";
+        const volBase = isSwap ? num(t.volCcy24h) : num(t.vol24h);
+        const volQuote = isSwap ? num(t.volCcy24h) * last : num(t.volCcy24h);
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - open,
+          priceChangePercent: open ? (last - open) / open * 100 : 0,
+          highPrice: num(t.high24h), lowPrice: num(t.low24h), volume: volBase, quoteVolume: volQuote
+        };
+      }
+    },
+    okxf: {
+      maxLimit: 300,
+      iv: { "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "2h": "2H", "4h": "4H", "6h": "6H", "12h": "12H", "1d": "1D", "3d": "3D", "1w": "1W" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(it.srcSym)}&bar=${encodeURIComponent(plan.nativeIv)}&limit=${Math.min(300, limit)}`);
+        const rows = j && Array.isArray(j.data) ? j.data : [];
+        if (j.code !== "0" || !rows.length) throw new Error("OKX swap empty");
+        return sortBars(rows.map(k => [
+          Number(k[0]), num(k[1]), num(k[2]), num(k[3]), num(k[4]),
+          num(k[6]), Number(k[0]) + plan.nativeMs, num(k[7]), 0
+        ]));
+      },
+      ticker: async (it) => {
+        const j = await fetchJson(`https://www.okx.com/api/v5/market/ticker?instId=${encodeURIComponent(it.srcSym)}`);
+        const t = j && j.code === "0" && j.data && j.data[0];
+        if (!t) return null;
+        const last = num(t.last), open = num(t.open24h);
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - open,
+          priceChangePercent: open ? (last - open) / open * 100 : 0,
+          highPrice: num(t.high24h), lowPrice: num(t.low24h),
+          volume: num(t.volCcy24h), quoteVolume: num(t.volCcy24h) * last
+        };
+      }
+    },
+    gt: {
+      maxLimit: 1000,
+      iv: { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "8h": "8h", "12h": "12h", "1d": "1d", "3d": "3d", "1w": "7d" },
+      klines: async (it, plan, limit) => {
+        const rows = await fetchJson(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${encodeURIComponent(it.srcSym)}&interval=${encodeURIComponent(plan.nativeIv)}&limit=${limit}`);
+        if (!Array.isArray(rows) || !rows.length) throw new Error("Gate spot empty");
+        // Gate order: [t_sec, quoteVol, close, high, low, open, baseVol, isClosed]
+        return sortBars(rows.map(k => {
+          const t = Number(k[0]) * 1000;
+          return [t, num(k[5]), num(k[3]), num(k[4]), num(k[2]), num(k[6]), t + plan.nativeMs, num(k[1]), 0];
+        }));
+      },
+      ticker: async (it) => {
+        const arr = await fetchJson(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${encodeURIComponent(it.srcSym)}`);
+        const t = Array.isArray(arr) && arr[0];
+        if (!t) return null;
+        const last = num(t.last), pct = num(t.change_percentage);
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last * pct / 100, priceChangePercent: pct,
+          highPrice: num(t.high_24h), lowPrice: num(t.low_24h),
+          volume: num(t.base_volume), quoteVolume: num(t.quote_volume)
+        };
+      }
+    },
+    gtf: {
+      maxLimit: 1000,
+      iv: { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "8h": "8h", "12h": "12h", "1d": "1d", "3d": "3d", "1w": "7d" },
+      klines: async (it, plan, limit) => {
+        const rows = await fetchJson(`https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${encodeURIComponent(it.srcSym)}&interval=${encodeURIComponent(plan.nativeIv)}&limit=${limit}`);
+        if (!Array.isArray(rows) || !rows.length) throw new Error("Gate futures empty");
+        const mult = num(it.meta && it.meta.mult, 1) || 1;
+        return sortBars(rows.map(k => {
+          const t = Number(k.t) * 1000;
+          const v = num(k.v) * mult;
+          return [t, num(k.o), num(k.h), num(k.l), num(k.c), v, t + plan.nativeMs, num(k.sum) || v * num(k.c), 0];
+        }));
+      },
+      ticker: async (it) => {
+        const arr = await fetchJson(`https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=${encodeURIComponent(it.srcSym)}`);
+        const t = Array.isArray(arr) && arr[0];
+        if (!t) return null;
+        const last = num(t.last), pct = num(t.change_percentage);
+        const mult = num(it.meta && it.meta.mult, 1) || 1;
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: num(t.change_price, last * pct / 100), priceChangePercent: pct,
+          highPrice: num(t.high_24h), lowPrice: num(t.low_24h),
+          volume: num(t.volume_24h_base) || num(t.volume_24h) * mult,
+          quoteVolume: num(t.volume_24h_quote) || num(t.volume_24h_settle)
+        };
+      }
+    },
+    htx: {
+      maxLimit: 2000,
+      iv: { "1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "60min", "2h": "2hour", "4h": "4hour", "6h": "6hour", "8h": "8hour", "12h": "12hour", "1d": "1day", "3d": "3day", "1w": "1week" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://api.huobi.pro/market/history/kline?symbol=${encodeURIComponent(it.srcSym)}&period=${encodeURIComponent(plan.nativeIv)}&size=${Math.min(2000, limit)}`);
+        const rows = j && j.status === "ok" && Array.isArray(j.data) ? j.data : [];
+        if (!rows.length) throw new Error("HTX spot empty");
+        return sortBars(rows.map(k => {
+          const t = Number(k.id) * 1000;
+          return [t, num(k.open), num(k.high), num(k.low), num(k.close), num(k.amount), t + plan.nativeMs, num(k.vol), 0];
+        }));
+      },
+      ticker: async (it) => {
+        const j = await fetchJson(`https://api.huobi.pro/market/detail/merged?symbol=${encodeURIComponent(it.srcSym)}`);
+        const t = j && j.status === "ok" && j.tick;
+        if (!t) return null;
+        const last = num(t.close), open = num(t.open);
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - open,
+          priceChangePercent: open ? (last - open) / open * 100 : 0,
+          highPrice: num(t.high), lowPrice: num(t.low), volume: num(t.amount), quoteVolume: num(t.vol)
+        };
+      }
+    },
+    htxf: {
+      maxLimit: 2000,
+      iv: { "1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "60min", "2h": "2hour", "4h": "4hour", "6h": "6hour", "8h": "8hour", "12h": "12hour", "1d": "1day", "3d": "3day", "1w": "1week" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://api.hbdm.com/linear-swap-ex/market/history/kline?contract_code=${encodeURIComponent(it.srcSym)}&period=${encodeURIComponent(plan.nativeIv)}&size=${Math.min(2000, limit)}`);
+        const rows = j && j.status === "ok" && Array.isArray(j.data) ? j.data : [];
+        if (!rows.length) throw new Error("HTX futures empty");
+        return sortBars(rows.map(k => {
+          const t = Number(k.id) * 1000;
+          return [t, num(k.open), num(k.high), num(k.low), num(k.close), num(k.amount), t + plan.nativeMs, num(k.trade_turnover) || num(k.vol) * num(k.close), 0];
+        }));
+      },
+      ticker: async (it) => {
+        const j = await fetchJson(`https://api.hbdm.com/linear-swap-ex/market/detail/merged?contract_code=${encodeURIComponent(it.srcSym)}`);
+        const t = j && j.status === "ok" && j.tick;
+        if (!t) return null;
+        const last = num(t.close), open = num(t.open);
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - open,
+          priceChangePercent: open ? (last - open) / open * 100 : 0,
+          highPrice: num(t.high), lowPrice: num(t.low), volume: num(t.amount), quoteVolume: num(t.trade_turnover)
+        };
+      }
+    },
+    cb: {
+      maxLimit: 900, // 300 candles per request, up to 3 chunks for aggregated timeframes
+      iv: { "1m": "60", "5m": "300", "15m": "900", "1h": "3600", "6h": "21600", "1d": "86400" },
+      klines: async (it, plan, limit) => {
+        const gran = plan.nativeIv;
+        const baseMs = plan.nativeMs;
+        const targetBase = Math.max(60, limit);
+        let raw = [];
+        if (plan.factor > 1) {
+          const chunks = Math.min(3, Math.max(1, Math.ceil(targetBase / 300)));
+          const endAnchor = Math.floor(Date.now() / baseMs) * baseMs;
+          const jobs = [];
+          for (let i = 0; i < chunks; i++) {
+            const end = endAnchor - i * 300 * baseMs;
+            const start = end - 300 * baseMs;
+            const u = `https://api.exchange.coinbase.com/products/${encodeURIComponent(it.srcSym)}/candles?granularity=${gran}&start=${encodeURIComponent(new Date(start).toISOString())}&end=${encodeURIComponent(new Date(end).toISOString())}`;
+            jobs.push(fetchJson(u));
+          }
+          const settled = await Promise.allSettled(jobs);
+          for (const s of settled) if (s.status === "fulfilled" && Array.isArray(s.value)) raw = raw.concat(s.value);
+        } else {
+          const j = await fetchJson(`https://api.exchange.coinbase.com/products/${encodeURIComponent(it.srcSym)}/candles?granularity=${gran}`);
+          if (Array.isArray(j)) raw = j;
+        }
+        if (!raw.length) throw new Error("Coinbase empty");
+        const seen = {};
+        const bars = [];
+        for (const k of raw) {
+          const t = Number(k[0]) * 1000;
+          if (seen[t]) continue;
+          seen[t] = 1;
+          // Coinbase: [time, low, high, open, close, volume]
+          bars.push([t, num(k[3]), num(k[2]), num(k[1]), num(k[4]), num(k[5]), t + baseMs, 0, 0]);
+        }
+        return sortBars(bars);
+      },
+      ticker: async (it) => {
+        const j = await fetchJson(`https://api.exchange.coinbase.com/products/${encodeURIComponent(it.srcSym)}/stats`);
+        if (!j || j.last === undefined) return null;
+        const last = num(j.last), open = num(j.open), vol = num(j.volume);
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - open,
+          priceChangePercent: open ? (last - open) / open * 100 : 0,
+          highPrice: num(j.high), lowPrice: num(j.low), volume: vol, quoteVolume: vol * last
+        };
+      }
+    },
+    kr: {
+      maxLimit: 720,
+      iv: { "1m": "1", "5m": "5", "15m": "15", "30m": "30", "1h": "60", "4h": "240", "1d": "1440", "1w": "10080" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://api.kraken.com/0/public/OHLC?pair=${encodeURIComponent(it.srcSym)}&interval=${plan.nativeIv}`);
+        const result = j && j.result;
+        if (!result) throw new Error("Kraken empty");
+        const key = Object.keys(result).find(k => k !== "last");
+        const rows = key && Array.isArray(result[key]) ? result[key] : [];
+        if (!rows.length) throw new Error("Kraken empty");
+        return sortBars(rows.map(k => {
+          const t = Number(k[0]) * 1000;
+          return [t, num(k[1]), num(k[2]), num(k[3]), num(k[4]), num(k[6]), t + plan.nativeMs, num(k[6]) * num(k[5]), 0];
+        })).slice(-720);
+      },
+      ticker: async (it) => {
+        const j = await fetchJson(`https://api.kraken.com/0/public/Ticker?pair=${encodeURIComponent(it.srcSym)}`);
+        const result = j && j.result;
+        if (!result) return null;
+        const key = Object.keys(result)[0];
+        const t = result[key];
+        if (!t) return null;
+        const last = num(t.c && t.c[0]), open = num(t.o), vol = num(t.v && t.v[1]), vwap = num(t.p && t.p[1]);
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - open,
+          priceChangePercent: open ? (last - open) / open * 100 : 0,
+          highPrice: num(t.h && t.h[1]), lowPrice: num(t.l && t.l[1]), volume: vol, quoteVolume: vol * vwap
+        };
+      }
+    },
+    cdc: {
+      maxLimit: 300,
+      iv: { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "12h": "12h", "1d": "1d" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://api.crypto.com/exchange/v1/public/get-candlestick?instrument_name=${encodeURIComponent(it.srcSym)}&timeframe=${encodeURIComponent(plan.nativeIv)}&count=${Math.min(300, limit)}`);
+        const rows = j && j.code === 0 && j.result && Array.isArray(j.result.data) ? j.result.data : [];
+        if (!rows.length) throw new Error("Crypto.com empty");
+        return sortBars(rows.map(k => {
+          const t = Number(k.t);
+          return [t, num(k.o), num(k.h), num(k.l), num(k.c), num(k.v), t + plan.nativeMs, num(k.v) * num(k.c), 0];
+        }));
+      },
+      ticker: async (it) => {
+        const j = await fetchJson(`https://api.crypto.com/exchange/v1/public/get-tickers?instrument_name=${encodeURIComponent(it.srcSym)}`);
+        const t = j && j.code === 0 && j.result && j.result.data && j.result.data[0];
+        if (!t) return null;
+        const last = num(t.a), chg = num(t.c), pct = chg * 100;
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: last - last / (1 + chg), priceChangePercent: pct,
+          highPrice: num(t.h), lowPrice: num(t.l), volume: num(t.v), quoteVolume: num(t.vv)
+        };
+      }
+    },
+    gm: {
+      maxLimit: 1500,
+      iv: { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1hr", "6h": "6hr", "1d": "1day" },
+      klines: async (it, plan, limit) => {
+        const j = await fetchJson(`https://api.gemini.com/v2/candles/${encodeURIComponent(it.srcSym)}/${encodeURIComponent(plan.nativeIv)}`);
+        const rows = Array.isArray(j) ? j : [];
+        if (!rows.length) throw new Error("Gemini empty");
+        return sortBars(rows.map(k => {
+          const t = Number(k[0]);
+          return [t, num(k[1]), num(k[2]), num(k[3]), num(k[4]), num(k[5]), t + plan.nativeMs, 0, 0];
+        }));
+      },
+      ticker: async (it) => {
+        const t = await fetchJson(`https://api.gemini.com/v1/pubticker/${encodeURIComponent(it.srcSym)}`);
+        if (!t || t.last === undefined) return null;
+        const last = num(t.last);
+        const vObj = t.volume || {};
+        const baseKey = String(it.base || "").toUpperCase();
+        return {
+          symbol: it.symbol, lastPrice: last, priceChange: 0, priceChangePercent: 0,
+          highPrice: 0, lowPrice: 0, volume: num(vObj[baseKey]), quoteVolume: num(vObj.USDT)
+        };
+      }
+    },
+    up: {
+      maxLimit: 200,
+      iv: { "1m": "minutes/1", "3m": "minutes/3", "5m": "minutes/5", "15m": "minutes/15", "30m": "minutes/30", "1h": "minutes/60", "4h": "minutes/240", "1d": "days/1", "1w": "weeks/1" },
+      klines: async (it, plan, limit) => {
+        const rows = await fetchJson(`https://api.upbit.com/v1/candles/${plan.nativeIv}?market=${encodeURIComponent(it.srcSym)}&count=${Math.min(200, limit)}`);
+        if (!Array.isArray(rows) || !rows.length) throw new Error("Upbit empty");
+        return sortBars(rows.map(k => {
+          const ts = Date.parse(String(k.candle_date_time_utc || "").replace(" ", "T") + "Z");
+          const t = isFinite(ts) && ts > 0 ? ts : Number(k.timestamp);
+          return [t, num(k.opening_price), num(k.high_price), num(k.low_price), num(k.trade_price), num(k.candle_acc_trade_volume), t + plan.nativeMs, num(k.candle_acc_trade_price), 0];
+        }));
+      },
+      ticker: async (it) => {
+        const arr = await fetchJson(`https://api.upbit.com/v1/ticker?markets=${encodeURIComponent(it.srcSym)}`);
+        const t = Array.isArray(arr) && arr[0];
+        if (!t) return null;
+        return {
+          symbol: it.symbol, lastPrice: num(t.trade_price), priceChange: num(t.signed_change_price),
+          priceChangePercent: num(t.signed_change_rate) * 100,
+          highPrice: num(t.high_price), lowPrice: num(t.low_price),
+          volume: num(t.acc_trade_volume_24h), quoteVolume: num(t.acc_trade_price_24h)
+        };
+      }
+    }
+  };
+
+  // Timeframe fallback chains: when an exchange lacks a native interval, aggregate from the first supported base
+  const IV_FALLBACK = {
+    "3m": ["1m"],
+    "5m": ["1m"],
+    "15m": ["5m", "1m"],
+    "30m": ["15m", "5m"],
+    "2h": ["1h"],
+    "3h": ["1h"],
+    "6h": ["2h", "1h"],
+    "8h": ["4h", "1h"],
+    "12h": ["4h", "6h", "1h"],
+    "1d": ["4h", "1h"],
+    "3d": ["1d"],
+    "1w": ["1d"]
+  };
+  function planIv(src, tf) {
+    const ad = ADAPTERS[src] || ADAPTERS.b;
+    const tfMs = TF_MS[tf] || 3600e3;
+    if (ad.iv && ad.iv[tf]) return { tf, nativeIv: ad.iv[tf], factor: 1, nativeMs: tfMs };
+    const cands = IV_FALLBACK[tf] || ["1h"];
+    for (const baseTf of cands) {
+      if (ad.iv && ad.iv[baseTf]) {
+        const baseMs = TF_MS[baseTf];
+        if (baseMs && tfMs % baseMs === 0) {
+          return { tf, nativeIv: ad.iv[baseTf], factor: tfMs / baseMs, nativeMs: baseMs };
+        }
+      }
+    }
+    if (ad.iv && ad.iv["1h"]) {
+      const baseMs = TF_MS["1h"];
+      return { tf, nativeIv: ad.iv["1h"], factor: Math.max(1, Math.round(tfMs / baseMs)), nativeMs: baseMs };
+    }
+    return { tf, nativeIv: (ad.iv && ad.iv[tf]) || tf, factor: 1, nativeMs: tfMs };
+  }
+
+  async function fetchSourceKlines(item, plan, wantBars) {
+    const ad = ADAPTERS[item.src] || ADAPTERS.b;
+    const total = plan.factor > 1 ? Math.round(wantBars * plan.factor + plan.factor) : wantBars;
+    const limit = Math.min(ad.maxLimit || 1000, Math.max(60, total));
+    const rows = await ad.klines(item, plan, limit);
+    if (!Array.isArray(rows) || !rows.length) throw new Error("no candles");
+    return rows;
+  }
+  async function fetchSourceTicker(item) {
+    const ad = ADAPTERS[item.src] || ADAPTERS.b;
+    if (!ad.ticker) return null;
+    try { return await ad.ticker(item); } catch { return null; }
+  }
+
+  function deriveStatsFromBars(bars) {
+    if (!bars || !bars.length) return null;
+    const lastBar = bars[bars.length - 1];
+    const cut = lastBar[0] - 24 * 3600e3;
+    let i = bars.length - 1;
+    while (i > 0 && bars[i - 1][0] >= cut) i--;
+    const seg = bars.slice(i);
+    let hi = -Infinity, lo = Infinity, vol = 0, qv = 0;
+    for (const b of seg) {
+      if (b[2] > hi) hi = b[2];
+      if (b[3] < lo) lo = b[3];
+      vol += b[5] || 0;
+      qv += (b[7] || 0) || ((b[5] || 0) * (b[4] || 0));
+    }
+    const open = seg[0][1];
+    const last = lastBar[4];
+    const chg = last - open;
+    return {
+      symbol: "", lastPrice: last, priceChange: chg,
+      priceChangePercent: open ? (chg / open) * 100 : 0,
+      highPrice: isFinite(hi) ? hi : last, lowPrice: isFinite(lo) ? lo : last,
+      volume: vol, quoteVolume: qv
+    };
+  }
+  function mergeStatsFromBars(tk, bars) {
+    const d = deriveStatsFromBars(bars);
+    if (!tk) return d;
+    if (!d) return tk;
+    const out = Object.assign({}, tk);
+    if (!out.lastPrice) out.lastPrice = d.lastPrice;
+    if (!out.highPrice) out.highPrice = d.highPrice;
+    if (!out.lowPrice) out.lowPrice = d.lowPrice;
+    if (!out.priceChange) out.priceChange = d.priceChange;
+    if (!out.priceChangePercent) out.priceChangePercent = d.priceChangePercent;
+    if (!out.volume) out.volume = d.volume;
+    if (!out.quoteVolume) out.quoteVolume = d.quoteVolume;
+    return out;
   }
 
   async function loadChart(showSpinner = false) {
-    const reqSymbol = symbol;
+    const reqKey = symbol;
     const reqInterval = interval;
     const wantBars = 260;
-    const agg = AGG_TF[reqInterval] || null;
-    const fetchIv = agg ? agg.base : reqInterval;
-    const reqLimit = agg ? Math.min(1000, wantBars * agg.factor + agg.factor) : wantBars;
     if (showSpinner) {
       overlayMsg.textContent = "در حال دریافت دیتای زنده...";
       overlayMsg.classList.remove("hidden");
     }
     try {
-      const result = await fetchMarketWithFallback(reqSymbol, fetchIv, reqLimit);
+      const item = itemFor(reqKey);
+      const plan = planIv(item.src, reqInterval);
+      const [barsRes, tkRes] = await Promise.allSettled([
+        fetchSourceKlines(item, plan, wantBars),
+        fetchSourceTicker(item)
+      ]);
+      if (barsRes.status !== "fulfilled") throw (barsRes.reason || new Error("no candles"));
       // A newer request may have replaced this one while awaiting
-      if (reqSymbol !== symbol || reqInterval !== interval) return;
-
-      let bars = result.bars;
-      if (agg) bars = aggregateKlines(bars, agg.factor, agg.baseMs);
+      if (reqKey !== symbol || reqInterval !== interval) return;
+      let bars = barsRes.value;
+      if (plan.factor > 1) bars = aggregateKlines(bars, plan.factor, plan.nativeMs);
       if (bars.length > wantBars) bars = bars.slice(bars.length - wantBars);
+      if (!bars.length) throw new Error("no candles");
       candles = bars;
-      const last = candles.length ? candles[candles.length - 1] : null;
-      const tk = result.tk;
-      if (tk) {
-        stats = {
-          symbol: reqSymbol,
-          source: result.src,
-          lastPrice: tk.lastPrice || (last ? last[4] : 0),
-          priceChange: tk.priceChange,
-          priceChangePercent: tk.priceChangePercent,
-          highPrice: tk.highPrice || (last ? last[2] : 0),
-          lowPrice: tk.lowPrice || (last ? last[3] : 0),
-          volume: tk.volume || (last ? last[5] : 0),
-          quoteVolume: tk.quoteVolume
-        };
-        tickerMap[reqSymbol] = {
-          symbol: reqSymbol, lastPrice: stats.lastPrice,
-          priceChange: stats.priceChange, priceChangePercent: stats.priceChangePercent,
-          highPrice: stats.highPrice, lowPrice: stats.lowPrice,
-          volume: stats.volume, quoteVolume: stats.quoteVolume
-        };
-      } else if (last) {
-        stats = {
-          symbol: reqSymbol,
-          source: result.src,
-          lastPrice: last[4],
-          priceChange: 0,
-          priceChangePercent: 0,
-          highPrice: last[2],
-          lowPrice: last[3],
-          volume: last[5],
-          quoteVolume: 0
-        };
-      } else {
-        stats = null;
-      }
-      loadedSymbol = reqSymbol;
+      let tk = tkRes.status === "fulfilled" ? tkRes.value : null;
+      tk = mergeStatsFromBars(tk, bars);
+      const last = candles[candles.length - 1];
+      stats = {
+        key: reqKey,
+        symbol: dispSym(reqKey),
+        source: item.src,
+        lastPrice: (tk && tk.lastPrice) || (last ? last[4] : 0),
+        priceChange: (tk && tk.priceChange) || 0,
+        priceChangePercent: (tk && tk.priceChangePercent) || 0,
+        highPrice: (tk && tk.highPrice) || (last ? last[2] : 0),
+        lowPrice: (tk && tk.lowPrice) || (last ? last[3] : 0),
+        volume: (tk && tk.volume) || (last ? last[5] : 0),
+        quoteVolume: (tk && tk.quoteVolume) || 0
+      };
+      tickerMap[reqKey] = Object.assign({}, stats);
+      loadedSymbol = reqKey;
       loadedInterval = reqInterval;
       overlayMsg.classList.add("hidden");
       updateHeader();
       render();
     } catch (err) {
-      if (reqSymbol !== symbol || reqInterval !== interval) return;
-      if (candles.length && loadedSymbol === reqSymbol && loadedInterval === reqInterval) {
+      if (reqKey !== symbol || reqInterval !== interval) return;
+      if (candles.length && loadedSymbol === reqKey && loadedInterval === reqInterval) {
         overlayMsg.classList.add("hidden");
       } else {
         candles = [];
@@ -5342,151 +5869,240 @@
 
   async function loadTickers() {
     if (!watchlist.length) return;
-    const syms = watchlist.slice(0, 60);
-    const bSyms = syms.filter(s => getSymSrc(s) === "b");
-    const otherSyms = syms.filter(s => getSymSrc(s) !== "b");
+    const keys = watchlist.slice(0, 60).filter(k => typeof k === "string");
+    const bKeys = keys.filter(k => keySrc(k) === "b");
+    const otherKeys = keys.filter(k => keySrc(k) !== "b");
+    const jobs = [];
 
-    if (bSyms.length) {
-      let batchOk = false;
-      try {
-        const res = await apiGet(`/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(bSyms))}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) {
-            for (const t of data) {
-              if (t && t.symbol) tickerMap[t.symbol] = normalizeTicker(t);
-            }
-            batchOk = true;
-          }
-        }
-      } catch {}
-      if (!batchOk) {
-        await Promise.all(bSyms.slice(0, 12).map(async s => {
-          try {
-            const r = await apiGet(`/ticker/24hr?symbol=${encodeURIComponent(s)}`);
-            if (!r.ok) return;
-            const t = await r.json();
-            if (t && t.symbol && !t.code) tickerMap[t.symbol] = normalizeTicker(t);
-          } catch {}
-        }));
-      }
-    }
-    if (otherSyms.length) {
-      await Promise.all(otherSyms.slice(0, 16).map(async s => {
+    if (bKeys.length) {
+      jobs.push((async () => {
+        let batchOk = false;
         try {
-          const src = getSymSrc(s);
-          if (src === "bg") {
-            const tj = await fetchJson(`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${encodeURIComponent(s)}`);
-            const t = tj && tj.data && tj.data[0];
-            if (t) tickerMap[s] = { symbol: s, lastPrice: toNum(t.lastPr), priceChangePercent: toNum(t.change24h) * 100, highPrice: toNum(t.high24h), lowPrice: toNum(t.low24h), volume: toNum(t.baseVolume), quoteVolume: toNum(t.usdtVolume || t.quoteVolume) };
-          } else if (src === "bgf") {
-            const tj = await fetchJson(`https://api.bitget.com/api/v2/mix/market/ticker?symbol=${encodeURIComponent(s)}&productType=USDT-FUTURES`);
-            const t = tj && tj.data && tj.data[0];
-            if (t) tickerMap[s] = { symbol: s, lastPrice: toNum(t.lastPr), priceChangePercent: toNum(t.change24h) * 100, highPrice: toNum(t.high24h), lowPrice: toNum(t.low24h), volume: toNum(t.baseVolume), quoteVolume: toNum(t.usdtVolume || t.quoteVolume) };
-          } else if (src === "gt") {
-            const arr = await fetchJson(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${encodeURIComponent(gatePair(s))}`);
-            const t = Array.isArray(arr) && arr[0];
-            if (t) tickerMap[s] = { symbol: s, lastPrice: toNum(t.last), priceChangePercent: toNum(t.change_percentage), highPrice: toNum(t.high_24h), lowPrice: toNum(t.low_24h), volume: toNum(t.base_volume), quoteVolume: toNum(t.quote_volume) };
+          const syms = bKeys.map(dispSym);
+          const res = await apiGet(`/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(syms))}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) {
+              for (const t of data) if (t && t.symbol) tickerMap[t.symbol] = normalizeTicker(t);
+              batchOk = true;
+            }
           }
         } catch {}
-      }));
+        if (!batchOk) {
+          await Promise.allSettled(bKeys.slice(0, 12).map(async k => {
+            try {
+              const tk = await ADAPTERS.b.ticker(itemFor(k));
+              if (tk) tickerMap[k] = tk;
+            } catch {}
+          }));
+        }
+      })());
     }
+    for (const k of otherKeys.slice(0, 24)) {
+      jobs.push((async () => {
+        try {
+          const tk = await fetchSourceTicker(itemFor(k));
+          if (tk) tickerMap[k] = Object.assign({ symbol: dispSym(k) }, tk);
+        } catch {}
+      })());
+    }
+    await Promise.allSettled(jobs);
     renderWatchlists(currentSearchQuery);
   }
 
-  // Search: merge Binance Spot + Bitget Spot + Bitget Futures + Gate.io Spot (~5,500+ live USDT pairs), cached 6h
-  const EXINFO_KEY = "tv_usdt_symbols_v2";
-  const EXINFO_TTL_MS = 6 * 60 * 60 * 1000;
-  let usdtSymbols = null;
-  let usdtSymbolsPromise = null;
-
-  function readCachedSymbols() {
-    if (usdtSymbols) return usdtSymbols;
-    try {
-      const raw = localStorage.getItem(EXINFO_KEY);
-      if (!raw) return null;
-      const obj = JSON.parse(raw);
-      if (obj && Array.isArray(obj.symbols) && obj.symbols.length > 1000 && obj.ts && (Date.now() - obj.ts) < EXINFO_TTL_MS) {
-        usdtSymbols = obj.symbols;
-        return usdtSymbols;
+  // Search: 14 live markets (10 exchanges, Spot + Perp) merged by unique market key, cached 6h (20min if partial)
+  const CATALOG_LOADERS = {
+    b: async () => {
+      const r = await apiGet("/exchangeInfo");
+      if (!r.ok) throw new Error("Binance " + r.status);
+      const j = await r.json();
+      return (j.symbols || [])
+        .filter(s => s.status === "TRADING" && s.quoteAsset === "USDT")
+        .map(s => ({ symbol: String(s.symbol).toUpperCase(), base: String(s.baseAsset).toUpperCase(), quote: "USDT", srcSym: s.symbol }));
+    },
+    bg: async () => {
+      const j = await fetchJson("https://api.bitget.com/api/v2/spot/public/symbols");
+      return (j && j.data || [])
+        .filter(s => s.status === "online" && s.quoteCoin === "USDT")
+        .map(s => ({ symbol: String(s.symbol).toUpperCase(), base: String(s.baseCoin).toUpperCase(), quote: "USDT", srcSym: s.symbol }));
+    },
+    bgf: async () => {
+      const j = await fetchJson("https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES");
+      return (j && j.data || [])
+        .filter(s => s.symbolStatus === "normal" && s.quoteCoin === "USDT")
+        .map(s => ({ symbol: String(s.symbol).toUpperCase(), base: String(s.baseCoin).toUpperCase(), quote: "USDT", srcSym: s.symbol }));
+    },
+    okx: async () => {
+      const j = await fetchJson("https://www.okx.com/api/v5/public/instruments?instType=SPOT");
+      return (j && j.data || [])
+        .filter(s => s.state === "live" && s.quoteCcy === "USDT")
+        .map(s => ({ symbol: (s.baseCcy + "USDT").toUpperCase(), base: String(s.baseCcy).toUpperCase(), quote: "USDT", srcSym: s.instId }));
+    },
+    okxf: async () => {
+      const j = await fetchJson("https://www.okx.com/api/v5/public/instruments?instType=SWAP");
+      return (j && j.data || [])
+        .filter(s => s.state === "live" && s.settleCcy === "USDT" && s.ctType === "linear" && s.ctValCcy)
+        .map(s => ({ symbol: (s.ctValCcy + "USDT").toUpperCase(), base: String(s.ctValCcy).toUpperCase(), quote: "USDT", srcSym: s.instId }));
+    },
+    gt: async () => {
+      const j = await fetchJson("https://api.gateio.ws/api/v4/spot/currency_pairs");
+      return (Array.isArray(j) ? j : [])
+        .filter(s => s.trade_status === "tradable" && s.quote === "USDT")
+        .map(s => ({ symbol: (s.base + "USDT").toUpperCase(), base: String(s.base).toUpperCase(), quote: "USDT", srcSym: s.id }));
+    },
+    gtf: async () => {
+      const j = await fetchJson("https://api.gateio.ws/api/v4/futures/usdt/contracts");
+      return (Array.isArray(j) ? j : [])
+        .filter(s => s.status === "trading" && s.name && s.name.endsWith("_USDT"))
+        .map(s => ({
+          symbol: String(s.name).replace("_", "").toUpperCase(), base: String(s.name.split("_")[0]).toUpperCase(),
+          quote: "USDT", srcSym: s.name, meta: { mult: num(s.quanto_multiplier, 1) || 1 }
+        }));
+    },
+    htx: async () => {
+      const j = await fetchJson("https://api.huobi.pro/v1/common/symbols");
+      return (j && j.data || [])
+        .filter(s => s.state === "online" && s["quote-currency"] === "usdt")
+        .map(s => ({ symbol: (s["base-currency"] + "usdt").toUpperCase(), base: String(s["base-currency"]).toUpperCase(), quote: "USDT", srcSym: String(s.symbol).toLowerCase() }));
+    },
+    htxf: async () => {
+      const j = await fetchJson("https://api.hbdm.com/linear-swap-ex/market/detail/batch_merged");
+      return (j && j.ticks || [])
+        .filter(s => s.business_type === "swap" && s.contract_code && String(s.contract_code).endsWith("-USDT"))
+        .map(s => ({ symbol: String(s.contract_code).replace("-", "").toUpperCase(), base: String(s.contract_code).split("-")[0].toUpperCase(), quote: "USDT", srcSym: s.contract_code }));
+    },
+    cb: async () => {
+      const j = await fetchJson("https://api.exchange.coinbase.com/products");
+      return (Array.isArray(j) ? j : [])
+        .filter(s => s.quote_currency === "USDT" && s.status === "online" && !s.trading_disabled && !s.cancel_only)
+        .map(s => ({ symbol: (s.base_currency + "USDT").toUpperCase(), base: String(s.base_currency).toUpperCase(), quote: "USDT", srcSym: s.id }));
+    },
+    kr: async () => {
+      const j = await fetchJson("https://api.kraken.com/0/public/AssetPairs");
+      const res = (j && j.result) || {};
+      const out = [];
+      for (const k of Object.keys(res)) {
+        const v = res[k];
+        if (!v || String(v.quote) !== "USDT") continue;
+        const ws = String(v.wsname || "");
+        let base = String(ws.split("/")[0] || v.base || "").toUpperCase();
+        if (base === "XBT") base = "BTC";
+        if (!base) continue;
+        out.push({ symbol: base + "USDT", base, quote: "USDT", srcSym: v.altname || k });
       }
-    } catch {}
-    return null;
-  }
-
-  async function getUsdtSymbols() {
-    const cached = readCachedSymbols();
-    if (cached) return cached;
-    if (!usdtSymbolsPromise) {
-      usdtSymbolsPromise = (async () => {
-        const merged = new Map();
-        const add = (symbol, base, src) => {
-          const sym = String(symbol || "").toUpperCase();
-          if (!sym || !sym.endsWith("USDT") || merged.has(sym)) return;
-          merged.set(sym, { symbol: sym, base: String(base || sym.slice(0, -4)).toUpperCase(), quote: "USDT", src });
-        };
-        const [rB, rBg, rBgf, rGt] = await Promise.allSettled([
-          apiGet("/exchangeInfo").then(r => r.json()),
-          fetchJson("https://api.bitget.com/api/v2/spot/public/symbols"),
-          fetchJson("https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES"),
-          fetchJson("https://api.gateio.ws/api/v4/spot/currency_pairs")
-        ]);
-        if (rB.status === "fulfilled" && rB.value && Array.isArray(rB.value.symbols)) {
-          for (const s of rB.value.symbols) {
-            if (s.status === "TRADING" && s.quoteAsset === "USDT") add(s.symbol, s.baseAsset, "b");
-          }
-        }
-        if (rBg.status === "fulfilled" && rBg.value && Array.isArray(rBg.value.data)) {
-          for (const s of rBg.value.data) {
-            if (s.status === "online" && s.quoteCoin === "USDT") add(s.symbol, s.baseCoin, "bg");
-          }
-        }
-        if (rBgf.status === "fulfilled" && rBgf.value && Array.isArray(rBgf.value.data)) {
-          for (const s of rBgf.value.data) {
-            if (s.symbolStatus === "normal" && s.quoteCoin === "USDT") add(s.symbol, s.baseCoin, "bgf");
-          }
-        }
-        if (rGt.status === "fulfilled" && Array.isArray(rGt.value)) {
-          for (const s of rGt.value) {
-            if (s.trade_status === "tradable" && s.quote === "USDT") add(s.base + "USDT", s.base, "gt");
-          }
-        }
-        if (!merged.size) throw new Error("catalog empty");
-        const arr = Array.from(merged.values());
-        usdtSymbols = arr;
-        try { localStorage.setItem(EXINFO_KEY, JSON.stringify({ ts: Date.now(), symbols: arr })); } catch {}
-        return arr;
-      })().finally(() => { usdtSymbolsPromise = null; });
+      return out;
+    },
+    cdc: async () => {
+      const j = await fetchJson("https://api.crypto.com/exchange/v1/public/get-instruments");
+      const data = (j && j.result && j.result.data) || [];
+      return data
+        .filter(s => s.inst_type === "CCY_PAIR" && s.quote_ccy === "USDT" && s.tradable)
+        .map(s => ({ symbol: String(s.symbol).replace("_", "").toUpperCase(), base: String(s.base_ccy).toUpperCase(), quote: "USDT", srcSym: s.symbol }));
+    },
+    gm: async () => {
+      const j = await fetchJson("https://api.gemini.com/v1/symbols");
+      return (Array.isArray(j) ? j : [])
+        .filter(s => String(s).endsWith("usdt"))
+        .map(s => ({ symbol: String(s).toUpperCase(), base: String(s).slice(0, -4).toUpperCase(), quote: "USDT", srcSym: String(s).toLowerCase() }));
+    },
+    up: async () => {
+      const j = await fetchJson("https://api.upbit.com/v1/market/all");
+      return (Array.isArray(j) ? j : [])
+        .filter(m => String(m.market || "").startsWith("USDT-"))
+        .map(m => {
+          const base = String(m.market.split("-")[1]).toUpperCase();
+          return { symbol: base + "USDT", base, quote: "USDT", srcSym: m.market };
+        });
     }
-    return usdtSymbolsPromise;
-  }
+  };
 
+  // Migrate v8 stored keys: plain "RIVERUSDT" + tv_sym_sources_v1 -> "RIVERUSDT|bg"; Binance default keys stay plain
+  (function migrateLegacyKeys() {
+    try {
+      const legacy = lsGet(LEGACY_SRC_KEY, {}) || {};
+      if (deepLink.src && SRC_META[deepLink.src] && String(symbol).indexOf("|") === -1) {
+        symbol = makeKey(dispSym(symbol), deepLink.src);
+        lsSet("tv_symbol", symbol);
+      }
+      if (String(symbol).indexOf("|") === -1) {
+        const s = legacy[symbol];
+        if (s && s !== "b" && SRC_META[s]) { symbol = makeKey(dispSym(symbol), s); lsSet("tv_symbol", symbol); }
+      }
+      let changed = false;
+      const out = [];
+      for (const raw of watchlist) {
+        let key = String(raw || "").toUpperCase();
+        if (!key) continue;
+        if (key.indexOf("|") === -1) {
+          const s = symSources[key] || legacy[key];
+          if (s && s !== "b" && SRC_META[s]) { key = key + "|" + s; changed = true; }
+        }
+        if (!out.includes(key)) out.push(key);
+        else changed = true;
+      }
+      if (changed) { watchlist = out; lsSet("tv_watchlist", watchlist); }
+      // Drop legacy caches from v7/v8 so a stale Binance-only list can never hide new markets again
+      try {
+        localStorage.removeItem("tv_usdt_symbols_v2");
+        localStorage.removeItem("tv_usdt_symbols_v1");
+        localStorage.removeItem(LEGACY_SRC_KEY);
+      } catch {}
+    } catch {}
+  })();
+
+  function isLeveragedBase(b) { return /(3L|3S|5L|5S|10L|10S)$/.test(String(b || "")); }
   function searchSymbols(all, q) {
     if (!q) return [];
-    const rank = { b: 0, bg: 1, bgf: 2, gt: 3 };
+    const qn = String(q).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!qn) return [];
     const exact = [];
     const starts = [];
     const contains = [];
     for (const x of all) {
-      if (x.base === q || x.symbol === q || x.symbol === q + "USDT") exact.push(x);
-      else if (x.base.startsWith(q) || x.symbol.startsWith(q)) starts.push(x);
-      else if (x.symbol.indexOf(q) !== -1) contains.push(x);
+      if (x.base === qn || x.symbol === qn || x.symbol === qn + "USDT") exact.push(x);
+      else if (x.base.startsWith(qn) || x.symbol.startsWith(qn)) starts.push(x);
+      else if (x.symbol.indexOf(qn) !== -1) contains.push(x);
     }
-    const byRank = (a, b) => (rank[a.src] - rank[b.src]) || (a.symbol < b.symbol ? -1 : 1);
+    const byRank = (a, b) => {
+      const la = isLeveragedBase(a.base) ? 1 : 0;
+      const lb = isLeveragedBase(b.base) ? 1 : 0;
+      if (la !== lb) return la - lb;
+      const sa = SRC_RANK[a.src] === undefined ? 99 : SRC_RANK[a.src];
+      const sb = SRC_RANK[b.src] === undefined ? 99 : SRC_RANK[b.src];
+      if (sa !== sb) return sa - sb;
+      return a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0;
+    };
     exact.sort(byRank);
     starts.sort(byRank);
     contains.sort(byRank);
-    return exact.concat(starts, contains).slice(0, 40);
+    const out = [];
+    const seen = new Set();
+    for (const arr of [exact, starts, contains]) {
+      for (const x of arr) {
+        if (seen.has(x.key)) continue;
+        seen.add(x.key);
+        out.push(x);
+        if (out.length >= 80) return out;
+      }
+    }
+    return out;
   }
 
   let headerLogoSym = null;
   function updateHeader() {
-    $("activeSymbol").textContent = symbol;
+    const dsym = dispSym(symbol);
+    $("activeSymbol").textContent = dsym;
     $("activeIntervalBadge").textContent = interval;
-    if (headerLogoSym !== symbol) {
-      headerLogoSym = symbol;
+    const meta = metaOf(symbol);
+    const sb = $("activeSourceBadge");
+    if (sb) {
+      sb.textContent = meta.label;
+      sb.className = "sym-badge src-badge " + meta.mkt;
+    }
+    if (headerLogoSym !== dsym) {
+      headerLogoSym = dsym;
       const logo = $("symLogo");
-      if (logo) logo.innerHTML = coinLogoInner(symbol);
+      if (logo) logo.innerHTML = coinLogoInner(dsym);
     }
     if (stats) {
       $("livePrice").textContent = fmtPrice(stats.lastPrice);
@@ -5495,11 +6111,11 @@
       $("livePrice").className = "price-main " + cls;
       $("liveChange").className = "price-sub " + cls;
       $("liveChange").textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
-      const srcName = SRC_LABEL[stats.source || getSymSrc(stats.symbol)] || "Spot";
+      const sMeta = metaOf(stats.key || symbol);
 
       $("statsBody").innerHTML = `
-        <div class="stat-row"><span>نماد</span><b>${stats.symbol}</b></div>
-        <div class="stat-row"><span>منبع</span><b>${srcName}</b></div>
+        <div class="stat-row"><span>نماد</span><b>${escHtml(dispSym(stats.key || symbol))}</b></div>
+        <div class="stat-row"><span>صرافی و بازار</span><b>${escHtml(sMeta.label)}</b></div>
         <div class="stat-row"><span>قیمت لحظه‌ای</span><b class="${cls}">${fmtPrice(stats.lastPrice)}</b></div>
         <div class="stat-row"><span>تغییر ۲۴ ساعت</span><b class="${cls}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</b></div>
         <div class="stat-row"><span>سقف ۲۴ ساعت</span><b>${fmtPrice(stats.highPrice)}</b></div>
@@ -5517,20 +6133,30 @@
 
   function renderWLInto(container, query) {
     if (!container) return;
-    if (query && searchResults.length) {
+    if (query) {
+      if (!searchResults.length) {
+        const loading = SRC_ORDER.some(s => catStatus[s] === "loading") || (!catLoadedAt && !!catReadyPromise);
+        container.innerHTML = loading
+          ? `<div class="wl-meta" style="padding:12px 8px;text-align:center">در حال جستجو در صرافی‌ها…</div>`
+          : "";
+        return;
+      }
       container.innerHTML = searchResults.map(item => {
-        const inWL = watchlist.includes(item.symbol);
-        const srcTag = SRC_LABEL[item.src] || "Spot";
+        const inWL = watchlist.includes(item.key);
+        const meta = SRC_META[item.src] || SRC_META.b;
         return `
-          <div class="wl-row ${item.symbol === symbol ? "active" : ""}" data-select="${item.symbol}" data-src="${item.src || "b"}">
+          <div class="wl-row ${item.key === symbol ? "active" : ""}" data-select="${escHtml(item.key)}" data-src="${item.src}">
             <div class="wl-left">
               ${coinLogoHTML(item.symbol, 26)}
-              <div>
-                <div class="wl-sym">${item.symbol}</div>
-                <div class="wl-meta">${item.base} / ${item.quote} · ${srcTag}</div>
+              <div class="wl-info">
+                <div class="wl-sym-line">
+                  <span class="wl-sym">${escHtml(item.symbol)}</span>
+                  <span class="src-chip ${meta.mkt}">${escHtml(meta.label)}</span>
+                </div>
+                <div class="wl-meta">${escHtml(item.base)} / ${escHtml(item.quote)}</div>
               </div>
             </div>
-            <button class="pill ui-fa ${inWL ? "active" : ""}" data-toggle-wl="${item.symbol}" data-src="${item.src || "b"}" type="button" style="margin-inline-start:auto">
+            <button class="pill ui-fa ${inWL ? "active" : ""}" data-toggle-wl="${escHtml(item.key)}" data-src="${item.src}" type="button" style="margin-inline-start:auto">
               ${inWL ? "✓ تو لیست" : "+ افزودن"}
             </button>
           </div>
@@ -5539,26 +6165,31 @@
       return;
     }
 
-    container.innerHTML = watchlist.map(sym => {
-      const t = tickerMap[sym];
+    container.innerHTML = watchlist.map(key => {
+      const t = tickerMap[key];
       const pct = t ? t.priceChangePercent : null;
-      const cls = pct === null ? "" : (pct >= 0 ? "up" : "down");
-      const src = getSymSrc(sym);
-      const meta = sym === "PAXGUSDT" ? "طلا (PAX Gold)" : (src === "b" ? "USDT Spot" : (SRC_LABEL[src] || "USDT"));
+      const cls = pct === null || pct === undefined ? "" : (pct >= 0 ? "up" : "down");
+      const src = keySrc(key);
+      const meta = SRC_META[src] || SRC_META.b;
+      const dsym = dispSym(key);
+      const sub = (dsym === "PAXGUSDT" && src === "b") ? "طلا (PAX Gold)" : `${escHtml(dsym.replace(/USDT$/, ""))} / USDT`;
       return `
-        <div class="wl-row ${sym === symbol ? "active" : ""}" data-select="${sym}" data-src="${src}">
+        <div class="wl-row ${key === symbol ? "active" : ""}" data-select="${escHtml(key)}" data-src="${src}">
           <div class="wl-left">
-            ${coinLogoHTML(sym, 26)}
-            <div>
-              <div class="wl-sym">${sym}</div>
-              <div class="wl-meta">${meta}</div>
+            ${coinLogoHTML(dsym, 26)}
+            <div class="wl-info">
+              <div class="wl-sym-line">
+                <span class="wl-sym">${escHtml(dsym)}</span>
+                <span class="src-chip ${meta.mkt}">${escHtml(meta.label)}</span>
+              </div>
+              <div class="wl-meta">${sub}</div>
             </div>
           </div>
           <div class="wl-right">
             <div class="wl-price">${t ? fmtPrice(t.lastPrice) : "—"}</div>
-            <div class="wl-chg ${cls}">${pct !== null ? (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%" : "—"}</div>
+            <div class="wl-chg ${cls}">${pct !== null && pct !== undefined ? (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%" : "—"}</div>
           </div>
-          <button class="wl-del" data-del-wl="${sym}" type="button" title="حذف">✕</button>
+          <button class="wl-del" data-del-wl="${escHtml(key)}" type="button" title="حذف">✕</button>
         </div>
       `;
     }).join("");
@@ -5570,13 +6201,34 @@
     renderWLInto($("wlMobile"), query);
   }
 
+  function refreshSearchUI(done) {
+    if (!currentSearchQuery) return;
+    searchResults = searchSymbols(catItems, currentSearchQuery);
+    const okCount = SRC_ORDER.filter(s => catStatus[s] === "ok").length;
+    const failCount = SRC_ORDER.filter(s => catStatus[s] === "fail").length;
+    const total = SRC_ORDER.length;
+    const st = $("searchStatus");
+    if (st) {
+      st.style.display = "block";
+      if (done) {
+        let msg = searchResults.length ? `${searchResults.length} نتیجه از ${okCount} منبع` : "موردی پیدا نشد";
+        if (failCount) msg += ` · ${failCount} منبع پاسخ نداد`;
+        st.textContent = msg;
+      } else {
+        st.textContent = `در حال جستجو... (${okCount}/${total} منبع)`;
+      }
+    }
+    renderWatchlists(currentSearchQuery);
+  }
+
   function handleSearchInput(val) {
-    currentSearchQuery = val.trim().toUpperCase();
+    currentSearchQuery = String(val || "").trim().toUpperCase();
     $("searchDesktop").value = val;
     $("searchMobile").value = val;
     clearTimeout(searchTimer);
     if (!currentSearchQuery) {
       searchResults = [];
+      catalogOnProgress = null;
       $("searchStatus").style.display = "none";
       renderWatchlists("");
       return;
@@ -5584,19 +6236,17 @@
     $("searchStatus").style.display = "block";
     $("searchStatus").textContent = "در حال جستجو...";
     searchTimer = setTimeout(async () => {
+      if (!currentSearchQuery) return;
       try {
-        $("searchStatus").style.display = "block";
-        $("searchStatus").textContent = "در حال جستجو...";
-        const all = await getUsdtSymbols();
-        if (!currentSearchQuery) { renderWatchlists(""); return; }
-        searchResults = searchSymbols(all, currentSearchQuery);
-        $("searchStatus").textContent = searchResults.length ? `${searchResults.length} نتیجه پیدا شد` : "موردی پیدا نشد";
-        renderWatchlists(currentSearchQuery);
+        catalogOnProgress = refreshSearchUI;
+        refreshSearchUI(false);
+        await ensureCatalog();
+        if (currentSearchQuery) refreshSearchUI(true);
       } catch {
         $("searchStatus").style.display = "block";
         $("searchStatus").textContent = "خطا در جستجو";
       }
-    }, 220);
+    }, 180);
   }
 
   function bindWLContainer(container) {
@@ -5918,8 +6568,8 @@
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
 
   // Buttons wiring
-  $("openWatchlistTop").addEventListener("click", () => { openSheet("sheetWatchlist"); loadTickers(); });
-  $("btnOpenWl").addEventListener("click", () => { openSheet("sheetWatchlist"); loadTickers(); });
+  $("openWatchlistTop").addEventListener("click", () => { openSheet("sheetWatchlist"); loadTickers(); ensureCatalog().catch(() => {}); });
+  $("btnOpenWl").addEventListener("click", () => { openSheet("sheetWatchlist"); loadTickers(); ensureCatalog().catch(() => {}); });
   $("btnOpenInd").addEventListener("click", () => { renderIndicatorsUI(); openSheet("sheetIndicators"); });
   $("btnOpenDraw").addEventListener("click", () => { renderDrawSheet(); openSheet("sheetDraw"); });
   $("btnOpenStats").addEventListener("click", () => { updateHeader(); openSheet("sheetStats"); });
@@ -6201,6 +6851,7 @@
   applyAppearance();
   loadChart(true);
   loadTickers();
+  setTimeout(() => { ensureCatalog().catch(() => {}); }, 900);
 
   // Tick the live candle countdown every second
   setInterval(() => {
