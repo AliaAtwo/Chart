@@ -6981,12 +6981,17 @@
 
   // ---------- v10: favorite coin quick-switch strip, TradingView-style preview, branded snapshot ----------
   const qsStripEl = $("qsStrip");
+  let qsLastSig = "";
   function renderQuickStrip() {
     if (!qsStripEl) return;
     if (!watchlist.length) {
+      qsLastSig = "empty";
       qsStripEl.innerHTML = `<span class="qs-strip-empty">واچ‌لیست خالی است</span>`;
       return;
     }
+    const sig = watchlist.join("|") + "#" + symbol;
+    if (sig === qsLastSig) return; // avoid needless logo reloads on periodic ticker refresh
+    qsLastSig = sig;
     qsStripEl.innerHTML = watchlist.map(key => {
       const src = keySrc(key);
       const meta = SRC_META[src] || SRC_META.b;
