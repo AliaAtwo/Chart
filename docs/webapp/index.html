@@ -3121,7 +3121,7 @@
   .ind-empty { padding: 16px 6px; text-align: center; color: var(--muted); font-size: 12px; }
 
   /* --- v13 Indicator parameter modal --- */
-  .ipm-wrap { z-index: 72; }
+  .ipm-wrap { z-index: 72; align-items: flex-end; padding: 0 10px 14px; background: rgba(0, 0, 0, 0.34); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .ipm-card {
     width: min(350px, 92vw); max-height: 80dvh; display: flex; flex-direction: column;
     border-radius: 20px; background: #16181d; color: var(--text);
@@ -3238,7 +3238,6 @@
   .rp-speed-item.active .rp-radio { border-color: #fff; box-shadow: inset 0 0 0 3.2px #1d1f25; background: #ffffff; }
   html[data-ui="light"] .rp-speed-item.active .rp-radio { border-color: #131b2c; box-shadow: inset 0 0 0 3.2px #fff; background: #131b2c; }
   .replay-trade-info {
-    direction: ltr; unicode-bidi: isolate;
     font-family: var(--font-tv, var(--font-mono)); font-size: 10.5px; font-weight: 700; color: #e3e7f1;
     background: rgba(16, 18, 24, 0.9); border: 1px solid rgba(255, 255, 255, 0.09);
     padding: 3px 11px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
@@ -5769,9 +5768,9 @@
       const pnl = replayPnl();
       const pct = t.entry ? (pnl / (t.entry * t.qty)) * 100 : 0;
       const sideTxt = t.side === "long" ? T("لانگ (خرید)", "LONG") : T("شورت (فروش)", "SHORT");
-      return `${sideTxt} ${t.qty} @ ${fmtPrice(t.entry)} · ${T("سود/زیان در جریان", "Unrealized PnL")} ${fmtPnl(pnl)} (${pnl >= 0 ? "+" : "-"}${Math.abs(pct).toFixed(2)}%)`;
+      return `${sideTxt} <bdi dir="ltr">${t.qty} @ ${fmtPrice(t.entry)}</bdi> · ${T("سود/زیان در جریان", "Unrealized PnL")} <bdi dir="ltr">${fmtPnl(pnl)} (${pnl >= 0 ? "+" : "-"}${Math.abs(pct).toFixed(2)}%)</bdi>`;
     }
-    if (replay.realized !== 0) return `${T("سود/زیان محقق‌شده", "Realized PnL")} ${fmtPnl(replay.realized)}`;
+    if (replay.realized !== 0) return `${T("سود/زیان محقق‌شده", "Realized PnL")} <bdi dir="ltr">${fmtPnl(replay.realized)}</bdi>`;
     return "";
   }
   function replayOpenTrade(side) {
@@ -5900,7 +5899,7 @@
     const info = $("replayTradeInfo");
     if (info) {
       const txt = replayTradeInfoText();
-      info.textContent = txt;
+      info.innerHTML = txt;
       info.classList.toggle("hidden", !replay.showTrade || !txt);
     }
     const rtSell = $("rtSell"), rtBuy = $("rtBuy"), rtQty = $("rtQty"), rtFlat = $("rtFlatten");
@@ -10855,8 +10854,12 @@
     if (groups) {
       groups.innerHTML = TF_SECTIONS.map(sec => {
         const custom = customTfs.filter(tf => { const p = parseTf(tf); return p && sec.units.indexOf(p.unit) !== -1; });
-        const chips = sec.builtin.filter(tf => customTfs.indexOf(tf) === -1).map(tf => `<button class="tfs-chip${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button>`).join("") +
-          custom.map(tf => `<span class="tfs-chip-wrap"><button class="tfs-chip custom${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button><button class="tfs-chip-del" data-del-custom="${tf}" type="button" aria-label="${T("حذف تایم‌فریم", "Remove interval")}">✕</button></span>`).join("");
+        const allTfs = sec.builtin.concat(custom).sort((a, b) => tfMsOf(a) - tfMsOf(b));
+        const chips = allTfs.map(tf => {
+          const isCustom = customTfs.indexOf(tf) !== -1;
+          const btn = `<button class="tfs-chip${isCustom ? " custom" : ""}${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button>`;
+          return isCustom ? `<span class="tfs-chip-wrap">${btn}<button class="tfs-chip-del" data-del-custom="${tf}" type="button" aria-label="${T("حذف تایم‌فریم", "Remove interval")}">✕</button></span>` : btn;
+        }).join("");
         return `<div class="tfs-group">
           <div class="tfs-sec-label">${lang === "en" ? sec.en : sec.fa}</div>
           <div class="tfs-scroll" role="group" aria-label="${lang === "en" ? sec.en : sec.fa}">${chips}</div>
