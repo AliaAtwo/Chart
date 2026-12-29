@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" data-wide data-ui="dark">
+<html lang="fa" dir="rtl" data-wide data-ui="dark" data-version="13">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta name="app-version" content="13">
 <meta name="application-name" content="Bullet Chart">
 <meta name="apple-mobile-web-app-title" content="Bullet Chart">
 <title>Bullet Chart</title>
@@ -2979,6 +2980,314 @@
   html[dir="ltr"] .wl-meta,
   html[dir="ltr"] .draw-empty,
   html[dir="ltr"] .sw-empty { direction: ltr; }
+
+  /* ================= v13: Bar Replay, TF sheet + custom interval, indicator params/favs, pre-draw crosshair ================= */
+  .canvas-wrap.drawing canvas { cursor: none; }
+
+  /* --- v13 Timeframe sheet (TradingView style categorized) --- */
+  .tf-sheet .sheet-body { padding: 10px 0 0; }
+  .tfs-inner { padding: 0 0 16px; }
+  .tfs-label { font-size: 16px; font-weight: 800; color: var(--text-strong); padding: 4px 16px 10px; letter-spacing: -0.1px; }
+  .tfs-sec-label { font-size: 10.5px; font-weight: 800; color: var(--muted); letter-spacing: 0.7px; padding: 0 16px 8px; text-transform: uppercase; }
+  .tfs-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tfs-scroll::-webkit-scrollbar { display: none; }
+  .tfs-chip {
+    flex: 0 0 auto; min-width: 62px; height: 46px; padding: 0 14px;
+    border-radius: 12px; border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.075); color: #e9ecf3;
+    font-family: var(--font-tv, var(--font-mono)); font-size: 14.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; letter-spacing: 0.2px; transition: transform 0.1s ease, background 0.14s ease;
+  }
+  html[data-ui="light"] .tfs-chip { background: rgba(15, 23, 42, 0.06); color: #131b2c; }
+  .tfs-chip:active { transform: scale(0.95); }
+  .tfs-chip.active { background: #f4f5f7; color: #0b0d12; }
+  html[data-ui="light"] .tfs-chip.active { background: #131b2c; color: #fff; }
+  .tfs-chip.custom { border-color: rgba(var(--accent-rgb), 0.55); }
+  .tfs-chip-wrap { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; }
+  .tfs-chip-del {
+    width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 0;
+    background: rgba(239, 83, 80, 0.16); color: #ff8585; font-size: 10px; font-weight: 800;
+    display: inline-grid; place-items: center; cursor: pointer;
+  }
+  .tfs-sep { height: 1px; background: var(--border); margin: 14px 0; }
+  .tfs-group { margin-bottom: 2px; }
+  .tfs-add-btn {
+    display: block; width: calc(100% - 32px); margin: 18px 16px 4px; height: 50px;
+    border-radius: 999px; border: 0; background: #f4f5f7; color: #0b0d12;
+    font-family: var(--font-ui); font-size: 15px; font-weight: 800; cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.14s ease;
+  }
+  html[data-ui="light"] .tfs-add-btn { background: #131b2c; color: #fff; }
+  .tfs-add-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* --- v13 Custom interval modal --- */
+  .ctf-modal-wrap, .ipm-wrap, .rp-date-wrap {
+    position: fixed; inset: 0; z-index: 66; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  }
+  .ctf-modal-wrap.open, .ipm-wrap.open, .rp-date-wrap.open { display: flex; animation: swFade 0.14s ease; }
+  .ctf-modal {
+    width: min(340px, 92vw); border-radius: 20px; padding: 18px 16px 12px;
+    background: #16181d; color: var(--text); border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    direction: rtl; position: relative; overflow: visible;
+  }
+  html[data-ui="light"] .ctf-modal { background: #ffffff; border-color: rgba(15, 23, 42, 0.1); }
+  html[dir="ltr"] .ctf-modal { direction: ltr; }
+  .ctf-title { font-size: 16px; font-weight: 800; color: var(--text-strong); margin-bottom: 16px; text-align: start; }
+  .ctf-row { display: flex; gap: 10px; align-items: stretch; margin-bottom: 18px; }
+  .ctf-num {
+    flex: 1 1 0; min-width: 0; height: 50px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.045);
+    color: var(--text-strong); font-family: var(--font-tv, var(--font-mono)); font-size: 18px; font-weight: 700;
+    outline: none; direction: ltr;
+  }
+  html[data-ui="light"] .ctf-num { background: rgba(15, 23, 42, 0.04); }
+  .ctf-num:focus { border-color: rgba(var(--accent-rgb), 0.8); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .ctf-unit-wrap { flex: 1.2 1 0; position: relative; min-width: 0; }
+  .ctf-unit-btn {
+    width: 100%; height: 50px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.045);
+    color: var(--text-strong); font-family: var(--font-ui); font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  }
+  html[data-ui="light"] .ctf-unit-btn { background: rgba(15, 23, 42, 0.04); }
+  .ctf-caret { font-size: 11px; opacity: 0.7; }
+  .ctf-unit-menu {
+    position: absolute; top: calc(100% + 6px); right: 0; left: 0; z-index: 3;
+    background: #1c1e24; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 13px;
+    padding: 5px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6); min-width: 150px;
+  }
+  html[data-ui="light"] .ctf-unit-menu { background: #ffffff; border-color: rgba(15, 23, 42, 0.1); }
+  .ctf-unit-menu.hidden { display: none; }
+  .ctf-unit-opt {
+    display: block; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--text); text-align: start; font-family: var(--font-ui);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .ctf-unit-opt.active { background: var(--accent-soft); color: var(--text-strong); }
+  .ctf-unit-opt:active { background: var(--surface-3); }
+  .ctf-actions { display: flex; align-items: center; gap: 6px; }
+  .ctf-spacer { flex: 1 1 auto; }
+  .ctf-act {
+    min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+    color: var(--text); font-family: var(--font-ui); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .ctf-act:active { background: var(--surface-3); }
+  .ctf-act.reset { color: var(--muted); }
+  .ctf-act.primary {
+    background: var(--accent); color: #fff; padding: 0 18px;
+  }
+
+  /* --- v13 Indicators sheet: filter tabs, rows, hearts, gear --- */
+  .ind-filter { display: flex; gap: 6px; padding: 4px; border-radius: 13px; background: var(--surface-2); margin-bottom: 12px; }
+  .indf-chip {
+    flex: 1 1 0; height: 36px; border: 0; border-radius: 10px; background: transparent;
+    color: var(--muted); font-family: var(--font-ui); font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .indf-chip.active { background: var(--home-pill-hi, var(--surface-3)); color: var(--text-strong); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+  .ind-sec { margin-bottom: 12px; }
+  .ind-sec.hidden { display: none; }
+  .ind-sec-title { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 2px 8px; letter-spacing: 0.2px; }
+  .ind-list { display: flex; flex-direction: column; gap: 6px; }
+  .ind-row {
+    display: flex; align-items: center; gap: 4px;
+    border-radius: 13px; border: 1px solid var(--border); background: var(--surface-2);
+    padding: 3px 4px 3px 6px; min-height: 50px;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+  .ind-row.active { border-color: rgba(var(--accent-rgb), 0.75); background: var(--accent-soft); }
+  .ind-main {
+    flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 4px 8px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--text); display: flex; align-items: center; gap: 9px;
+    text-align: start; cursor: pointer; font-family: var(--font-ui);
+  }
+  .ind-main:active { background: var(--surface-3); }
+  .ind-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
+  .ind-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; }
+  html[dir="rtl"] .ind-name { direction: ltr; text-align: right; }
+  .ind-row.active .ind-name { color: var(--text-strong); }
+  .ind-ic {
+    width: 34px; height: 34px; flex-shrink: 0; padding: 0; border: 0; border-radius: 10px;
+    background: transparent; color: var(--muted); display: inline-grid; place-items: center; cursor: pointer;
+  }
+  .ind-ic svg { width: 18px; height: 18px; display: block; }
+  .ind-ic:active { background: var(--surface-3); color: var(--text); }
+  .ind-heart.on { color: #ff4d6d; }
+  .ind-heart.on svg { fill: currentColor; stroke: currentColor; }
+  .ind-empty { padding: 16px 6px; text-align: center; color: var(--muted); font-size: 12px; }
+
+  /* --- v13 Indicator parameter modal --- */
+  .ipm-wrap { z-index: 72; }
+  .ipm-card {
+    width: min(350px, 92vw); max-height: 80dvh; display: flex; flex-direction: column;
+    border-radius: 20px; background: #16181d; color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    direction: rtl;
+  }
+  html[data-ui="light"] .ipm-card { background: #ffffff; border-color: rgba(15, 23, 42, 0.1); }
+  html[dir="ltr"] .ipm-card { direction: ltr; }
+  .ipm-head { display: flex; align-items: center; gap: 9px; padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+  .ipm-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
+  .ipm-title { font-size: 14.5px; font-weight: 800; color: var(--text-strong); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ipm-x { width: 32px; height: 32px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+  .ipm-x:active { background: var(--surface-3); }
+  .ipm-body { padding: 10px 14px 6px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .ipm-row { display: flex; align-items: center; gap: 9px; min-height: 40px; }
+  .ipm-name { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 700; color: var(--text); text-align: start; }
+  .ipm-num {
+    width: 74px; height: 38px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.05); color: var(--text-strong);
+    font-family: var(--font-tv, var(--font-mono)); font-size: 13.5px; font-weight: 700; text-align: center; outline: none;
+    direction: ltr;
+  }
+  html[data-ui="light"] .ipm-num { background: rgba(15, 23, 42, 0.04); }
+  .ipm-num:focus { border-color: rgba(var(--accent-rgb), 0.85); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .ipm-color { width: 34px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+  .ipm-ck {
+    width: 40px; height: 24px; flex-shrink: 0; padding: 2px; border-radius: 999px; border: 0;
+    background: rgba(255, 255, 255, 0.16); cursor: pointer; position: relative; transition: background 0.14s ease;
+  }
+  .ipm-ck span { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.14s ease; }
+  .ipm-ck.on { background: #2962ff; }
+  .ipm-ck.on span { transform: translateX(16px); }
+  html[dir="rtl"] .ipm-ck.on span { transform: translateX(-16px); }
+  .ipm-empty { font-size: 12px; color: var(--muted); padding: 8px 2px 14px; text-align: center; }
+  .ipm-actions { display: flex; align-items: center; gap: 6px; padding: 10px 14px 14px; border-top: 1px solid var(--border); }
+  .ipm-btn {
+    min-height: 40px; padding: 0 14px; border: 0; border-radius: 11px; background: var(--surface-2);
+    color: var(--text); font-family: var(--font-ui); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .ipm-btn:active { transform: scale(0.96); }
+  .ipm-btn.primary { background: var(--accent); color: #fff; margin-inline-start: auto; }
+
+  /* --- v13 Bar Replay floating UI --- */
+  .replay-ui {
+    position: fixed; left: 8px; right: 8px; bottom: calc(61px + var(--safe-bottom));
+    z-index: 12; display: none; flex-direction: column; align-items: center; gap: 7px;
+    pointer-events: none; direction: ltr;
+  }
+  .replay-ui.on { display: flex; }
+  body.view-home .replay-ui { display: none !important; }
+  body.fullchart .replay-ui { bottom: calc(14px + var(--safe-bottom)); }
+  .replay-ui > * { pointer-events: auto; }
+  .replay-bar, .replay-trade-bar {
+    display: flex; align-items: center; gap: 6px; width: 100%; max-width: 430px;
+    padding: 5px 6px; border-radius: 999px;
+    background: rgba(20, 22, 28, 0.96); border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  html[data-ui="light"] .replay-bar, html[data-ui="light"] .replay-trade-bar { background: rgba(255, 255, 255, 0.96); border-color: rgba(15, 23, 42, 0.1); }
+  .replay-trade-bar.hidden, .replay-menu.hidden, .replay-speed-menu.hidden, .replay-trade-info.hidden { display: none; }
+  .rp-sel-group, .rp-play-group {
+    display: inline-flex; align-items: center; height: 42px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.075); flex: 0 0 auto;
+  }
+  html[data-ui="light"] .rp-sel-group, html[data-ui="light"] .rp-play-group { background: rgba(15, 23, 42, 0.06); }
+  .rp-sel-group.active { background: #f3f4f6; }
+  .rp-sel-group.active .rp-btn { color: #0d1016; }
+  .rp-btn {
+    width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+    color: #e9ecf3; display: inline-grid; place-items: center; cursor: pointer;
+    transition: transform 0.1s ease, background 0.14s ease;
+  }
+  html[data-ui="light"] .rp-btn, html[data-ui="light"] .rp-speed, html[data-ui="light"] .rp-tf { color: #1c2330; }
+  .rp-btn svg { width: 20px; height: 20px; display: block; }
+  .rp-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.08); }
+  .rp-selectbar.active { background: #ffffff; color: #0d1016 !important; }
+  .rp-speed, .rp-tf {
+    height: 42px; min-width: 34px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent;
+    color: #e9ecf3; font-family: var(--font-tv, var(--font-mono)); font-size: 13.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .rp-tf { cursor: default; opacity: 0.92; }
+  .rp-speed.active { background: #f3f4f6; color: #0d1016; }
+  .rp-step { margin-left: 2px; }
+  .rp-close { margin-left: auto; }
+  .rp-close svg { width: 18px; height: 18px; }
+  .replay-menu, .replay-speed-menu {
+    position: absolute; bottom: calc(100% + 4px); z-index: 3;
+    background: #1d1f25; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px; padding: 6px;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  html[data-ui="light"] .replay-menu, html[data-ui="light"] .replay-speed-menu { background: #ffffff; border-color: rgba(15, 23, 42, 0.1); }
+  .replay-menu { left: 0; width: min(292px, calc(100vw - 22px)); }
+  .replay-speed-menu { left: 50%; transform: translateX(-50%); width: 148px; }
+  .rp-menu-item {
+    width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+    display: flex; align-items: center; gap: 12px; cursor: pointer; text-align: start;
+    color: var(--text); font-family: var(--font-ui); font-size: 13.5px; font-weight: 600;
+  }
+  .rp-menu-item svg { width: 19px; height: 19px; flex-shrink: 0; opacity: 0.85; }
+  .rp-menu-item:active { background: var(--surface-3); }
+  .rp-menu-item:disabled { opacity: 0.32; pointer-events: none; }
+  .rp-menu-check { margin-inline-start: auto; color: var(--text-strong); font-weight: 800; }
+  .rp-menu-sep { height: 1px; background: var(--border); margin: 5px 6px; }
+  .rp-speed-item {
+    width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    color: var(--text); font-family: var(--font-tv, var(--font-mono)); font-size: 13.5px; font-weight: 700;
+  }
+  .rp-speed-item:active { background: var(--surface-3); }
+  .rp-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid #8a92a8; display: inline-block; }
+  .rp-speed-item.active .rp-radio { border-color: #fff; box-shadow: inset 0 0 0 3.2px #1d1f25; background: #ffffff; }
+  html[data-ui="light"] .rp-speed-item.active .rp-radio { border-color: #131b2c; box-shadow: inset 0 0 0 3.2px #fff; background: #131b2c; }
+  .replay-trade-info {
+    direction: ltr; unicode-bidi: isolate;
+    font-family: var(--font-tv, var(--font-mono)); font-size: 10.5px; font-weight: 700; color: #e3e7f1;
+    background: rgba(16, 18, 24, 0.9); border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 3px 11px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  }
+  html[data-ui="light"] .replay-trade-info { background: rgba(255, 255, 255, 0.94); color: #1c2330; border-color: rgba(15, 23, 42, 0.1); }
+  .rt-grip { width: 20px; height: 34px; display: inline-grid; place-items: center; color: var(--muted); flex-shrink: 0; }
+  .rt-grip svg { width: 15px; height: 15px; display: block; }
+  .rt-sell, .rt-buy {
+    flex: 1 1 0; min-width: 0; height: 38px; border: 0; border-radius: 999px; cursor: pointer;
+    font-family: var(--font-ui); font-size: 13.5px; font-weight: 800; color: #fff;
+    transition: transform 0.1s ease, filter 0.14s ease;
+  }
+  .rt-sell { background: rgba(239, 83, 80, 0.58); }
+  .rt-buy { background: rgba(41, 98, 255, 0.72); }
+  .rt-sell:active, .rt-buy:active { transform: scale(0.97); filter: brightness(1.15); }
+  .rt-sell.on { background: #ef5350; box-shadow: 0 0 0 2px rgba(239, 83, 80, 0.35); }
+  .rt-buy.on { background: #2962ff; box-shadow: 0 0 0 2px rgba(41, 98, 255, 0.35); }
+  .rt-qty {
+    width: 38px; height: 38px; flex-shrink: 0; padding: 0; border-radius: 50%; border: 0;
+    background: rgba(255, 255, 255, 0.12); color: #fff; font-family: var(--font-tv, var(--font-mono));
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  html[data-ui="light"] .rt-qty { background: rgba(15, 23, 42, 0.09); color: #131b2c; }
+  .rt-flat {
+    height: 38px; flex-shrink: 0; padding: 0 11px; border: 0; border-radius: 999px; background: transparent;
+    color: #d9dde7; font-family: var(--font-ui); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  html[data-ui="light"] .rt-flat { color: #1c2330; }
+  .rt-flat:active { background: rgba(255, 255, 255, 0.08); }
+  .rp-date-card { width: min(320px, 92vw); border-radius: 18px; padding: 16px; background: #16181d; color: var(--text); border: 1px solid rgba(255, 255, 255, 0.09); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62); direction: rtl; }
+  html[data-ui="light"] .rp-date-card { background: #ffffff; border-color: rgba(15, 23, 42, 0.1); }
+  html[dir="ltr"] .rp-date-card { direction: ltr; }
+  .rp-date-title { font-size: 14.5px; font-weight: 800; margin-bottom: 12px; color: var(--text-strong); text-align: start; }
+  .rp-date-input { width: 100%; height: 46px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--border-strong); background: var(--input-bg); color: var(--text-strong); font-family: var(--font-tv, var(--font-mono)); font-size: 14px; outline: none; }
+  .rp-date-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 14px; }
+  .rp-date-btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--text); font-family: var(--font-ui); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .rp-date-btn.primary { background: var(--accent); color: #fff; }
+
+  body.replay-active .toast { bottom: calc(236px + var(--safe-bottom)); }
+  /* --- v13 crosshair color button in draw HUD + settings swatches --- */
+  .hud-cross-btn {
+    width: 26px; height: 26px; padding: 0; margin-inline-start: 3px; border-radius: 50%;
+    border: 1px solid var(--border-strong); background: transparent; display: inline-grid; place-items: center; cursor: pointer;
+  }
+  .hud-cross-dot { width: 12px; height: 12px; border-radius: 50%; background: #2962ff; box-shadow: 0 0 6px currentColor; }
+  .cross-swatches { display: flex; gap: 6px; flex-shrink: 0; }
+  .cross-sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+  .cross-sw.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+  html[data-ui="light"] .cross-sw.active { border-color: #131b2c; box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.2); }
 </style>
 </head>
 <body class="view-home">
@@ -3091,6 +3400,7 @@
               <button class="hud-dot" data-draw-color="#2ee6a8" type="button" style="background:#2ee6a8;color:#2ee6a8" aria-label="زمردی"></button>
               <button class="hud-dot" data-draw-color="#ef5350" type="button" style="background:#ef5350;color:#ef5350" aria-label="قرمز"></button>
               <button class="hud-dot" data-draw-color="#ffffff" type="button" style="background:#ffffff;color:#ffffff" aria-label="سفید"></button>
+              <button class="hud-cross-btn" id="hudCrossColor" type="button" title="رنگ نشانگر کراس‌هیر" aria-label="رنگ نشانگر کراس‌هیر"><span class="hud-cross-dot" id="hudCrossDot"></span></button>
             </div>
             <div class="hud-btns">
               <button class="hud-btn" data-hud="undo" type="button" title="حذف آخری" aria-label="حذف آخری">↩</button>
@@ -3248,10 +3558,35 @@
     <button class="icon-btn sm" data-close="sheetIndicators" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body">
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;" data-en="On main chart">روی چارت اصلی</div>
-    <div class="ind-grid" id="indOverlays"></div>
-    <div style="font-size:12px;color:var(--muted);margin:14px 0 8px;" data-en="Lower panes (oscillators)">پنل‌های پایین (اسیلاتورها)</div>
-    <div class="ind-grid" id="indPanes"></div>
+    <div class="ind-filter" id="indFilter" role="tablist" aria-label="فیلتر اندیکاتور">
+      <button class="indf-chip active" data-ind-filter="all" type="button" role="tab" aria-selected="true" data-en="All">همه</button>
+      <button class="indf-chip" data-ind-filter="active" type="button" role="tab" aria-selected="false" data-en="Active">فعال</button>
+      <button class="indf-chip" data-ind-filter="fav" type="button" role="tab" aria-selected="false" data-en="Favorites">دلخواه</button>
+    </div>
+    <div class="ind-sec" id="indOverlaySec">
+      <div class="ind-sec-title" id="indOverlayTitle">روی چارت اصلی</div>
+      <div class="ind-list" id="indOverlays"></div>
+    </div>
+    <div class="ind-sec" id="indPaneSec">
+      <div class="ind-sec-title" id="indPaneTitle">پنل‌های پایین (اسیلاتورها)</div>
+      <div class="ind-list" id="indPanes"></div>
+    </div>
+  </div>
+</div>
+
+<!-- v13: Indicator parameter editor modal -->
+<div class="ipm-wrap" id="indParamModal" aria-hidden="true">
+  <div class="ipm-card" role="dialog" aria-modal="true" aria-label="تنظیمات اندیکاتور">
+    <div class="ipm-head">
+      <span class="ipm-dot" id="ipmDot"></span>
+      <span class="ipm-title" id="ipmTitle"></span>
+      <button class="ipm-x" id="ipmClose" type="button" aria-label="بستن">✕</button>
+    </div>
+    <div class="ipm-body" id="ipmBody"></div>
+    <div class="ipm-actions">
+      <button class="ipm-btn" id="ipmReset" type="button">بازنشانی</button>
+      <button class="ipm-btn primary" id="ipmDone" type="button">تمام</button>
+    </div>
   </div>
 </div>
 
@@ -3296,7 +3631,34 @@
     <button class="icon-btn sm" data-close="sheetTimeframe" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body">
-    <div class="tf-grid" id="tfGrid"></div>
+    <div class="tfs-inner">
+      <div class="tfs-label" data-en="Date range">بازه تاریخ</div>
+      <div class="tfs-scroll" id="tfsDateRange" role="tablist" aria-label="بازه تاریخ"></div>
+      <div class="tfs-sep"></div>
+      <div class="tfs-label" data-en="Interval">تایم‌فریم</div>
+      <div id="tfsGroups"></div>
+      <button class="tfs-add-btn" id="btnAddCustomTf" type="button" data-en="Add custom interval">افزودن تایم‌فریم دلخواه</button>
+    </div>
+  </div>
+</div>
+
+<!-- v13: Custom interval builder modal -->
+<div class="ctf-modal-wrap" id="customTfModal" aria-hidden="true">
+  <div class="ctf-modal" role="dialog" aria-modal="true" aria-label="افزودن تایم‌فریم دلخواه">
+    <div class="ctf-title" id="ctfTitle">افزودن تایم‌فریم دلخواه</div>
+    <div class="ctf-row">
+      <input class="ctf-num" id="ctfNum" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-label="عدد تایم‌فریم">
+      <div class="ctf-unit-wrap">
+        <button class="ctf-unit-btn" id="ctfUnitBtn" type="button" aria-haspopup="listbox" aria-expanded="false"><span id="ctfUnitLabel">دقیقه</span><span class="ctf-caret" aria-hidden="true">▾</span></button>
+        <div class="ctf-unit-menu hidden" id="ctfUnitMenu" role="listbox"></div>
+      </div>
+    </div>
+    <div class="ctf-actions">
+      <button class="ctf-act reset" id="ctfReset" type="button">بازنشانی</button>
+      <span class="ctf-spacer"></span>
+      <button class="ctf-act" id="ctfCancel" type="button">لغو</button>
+      <button class="ctf-act primary" id="ctfAdd" type="button">افزودن</button>
+    </div>
   </div>
 </div>
 
@@ -3481,6 +3843,14 @@
 
       <div class="toggle-row">
         <div>
+          <div class="t-label" data-en="Crosshair cursor color">رنگ نشانگر کراس‌هیر (موقع رسم)</div>
+          <div class="t-desc" data-en="Dashed crosshair shown before placing a drawing point">خط‌چین آبی که قبل از رسم روی چارت دیده می‌شود</div>
+        </div>
+        <div class="cross-swatches" id="crossSwatches"></div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
           <div class="t-label" data-en="Candle style">سبک کندل</div>
           <div class="t-desc" data-en="Solid or hollow bullish candles">معمولی توپر یا توخالی (Hollow) برای کندل صعودی</div>
         </div>
@@ -3569,6 +3939,10 @@
   <div class="sheet-body">
     <div class="hub-sec" data-en="Chart tools">ابزارهای چارت</div>
     <div class="hub-grid">
+      <button class="hub-tile" data-hub="replay" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5v14"/><path d="M12.5 6.2L6.4 12l6.1 5.8z" fill="currentColor" stroke="none"/><path d="M20 6.2L13.9 12 20 17.8z" fill="currentColor" stroke="none"/></svg>
+        <span data-en="Bar Replay">بازپخش کندل</span>
+      </button>
       <button class="hub-tile" data-hub="settings" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         <span data-en="Chart settings">تنظیمات چارت</span>
@@ -3611,6 +3985,44 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- v13: Bar Replay floating bar + paper-trading bar + menus + date picker -->
+<div class="replay-ui" id="replayUi" aria-hidden="true">
+  <div class="replay-trade-info hidden" id="replayTradeInfo"></div>
+  <div class="replay-trade-bar hidden" id="replayTradeBar">
+    <span class="rt-grip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+    <button class="rt-sell" id="rtSell" type="button">فروش</button>
+    <button class="rt-qty" id="rtQty" type="button" title="حجم معامله">1</button>
+    <button class="rt-buy" id="rtBuy" type="button">خرید</button>
+    <button class="rt-flat" id="rtFlatten" type="button">بستن</button>
+  </div>
+  <div class="replay-bar" id="replayBar">
+    <div class="rp-sel-group" id="rpSelGroup">
+      <button class="rp-btn rp-selectbar" id="rpSelectBar" type="button" title="انتخاب کندل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16"/><path d="M19 12H9"/><path d="M12.5 8.5L9 12l3.5 3.5"/></svg></button>
+      <button class="rp-btn rp-caret" id="rpMenuBtn" type="button" title="گزینه‌های بازپخش" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button>
+    </div>
+    <div class="rp-play-group">
+      <button class="rp-btn rp-play" id="rpPlay" type="button" title="پخش"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="rpPlayPath" d="M7 4.5v15l13-7.5z"/></svg></button>
+      <button class="rp-speed" id="rpSpeed" type="button" title="سرعت">1X</button>
+      <span class="rp-tf" id="rpTf">1h</span>
+    </div>
+    <button class="rp-btn rp-step" id="rpStep" type="button" title="کندل بعدی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5.5v13l10-6.5z" fill="currentColor" stroke="none"/><path d="M18.5 5v14"/></svg></button>
+    <button class="rp-btn rp-close" id="rpClose" type="button" title="بستن بازپخش"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="replay-menu hidden" id="replayMenu" role="menu"></div>
+  <div class="replay-speed-menu hidden" id="replaySpeedMenu" role="menu"></div>
+</div>
+
+<div class="rp-date-wrap" id="replayDateModal" aria-hidden="true">
+  <div class="rp-date-card" role="dialog" aria-modal="true">
+    <div class="rp-date-title" id="rpDateTitle">انتخاب تاریخ</div>
+    <input class="rp-date-input" id="rpDateInput" type="datetime-local">
+    <div class="rp-date-actions">
+      <button class="rp-date-btn" id="rpDateCancel" type="button">لغو</button>
+      <button class="rp-date-btn primary" id="rpDateOk" type="button">تایید</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   "use strict";
@@ -3645,21 +4057,87 @@
 
   const DEFAULT_WL = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","DOGEUSDT","AVAXUSDT","LINKUSDT","TONUSDT","PAXGUSDT"];
 
-  const OVERLAY_DEFS = [
-    { key: "ema9", label: "EMA 9", color: "#f5c542" },
-    { key: "ema21", label: "EMA 21", color: "#26c6da" },
-    { key: "ema50", label: "EMA 50", color: "#ff9800" },
-    { key: "ema200", label: "EMA 200", color: "#ab47bc" },
-    { key: "sma20", label: "SMA 20", color: "#80cbc4" },
-    { key: "bb", label: "Bollinger (20,2)", color: "#5c6bc0" },
-    { key: "ichimoku", label: "ایچیموکو (Ichimoku 9/26/52)", color: "#38bdf8" },
-    { key: "vol", label: "Volume", color: "#26a69a" },
+  // ---------- v13: Expanded indicator catalog (TradingView-style, real OHLCV math) ----------
+  const F_PERIOD = { id: "period", fa: "دوره (Period)", en: "Period", min: 1, max: 500 };
+  const F_MULT = { id: "mult", fa: "ضریب (Multiplier)", en: "Multiplier", min: 0.1, max: 10, step: 0.1 };
+  const IND_DEFS = [
+    // ---- Overlays (main chart) ----
+    { key: "ema9", pane: false, kind: "ma", ma: "ema", nameFa: "EMA 9", nameEn: "EMA 9", color: "#f5c542", params: { period: 9 }, fields: [F_PERIOD] },
+    { key: "ema21", pane: false, kind: "ma", ma: "ema", nameFa: "EMA 21", nameEn: "EMA 21", color: "#26c6da", params: { period: 21 }, fields: [F_PERIOD] },
+    { key: "ema50", pane: false, kind: "ma", ma: "ema", nameFa: "EMA 50", nameEn: "EMA 50", color: "#ff9800", params: { period: 50 }, fields: [F_PERIOD] },
+    { key: "ema200", pane: false, kind: "ma", ma: "ema", nameFa: "EMA 200", nameEn: "EMA 200", color: "#ab47bc", params: { period: 200 }, fields: [F_PERIOD] },
+    { key: "sma20", pane: false, kind: "ma", ma: "sma", nameFa: "SMA 20", nameEn: "SMA 20", color: "#80cbc4", params: { period: 20 }, fields: [F_PERIOD] },
+    { key: "wma", pane: false, kind: "ma", ma: "wma", nameFa: "WMA 20", nameEn: "WMA 20", color: "#ffd54f", params: { period: 20 }, fields: [F_PERIOD] },
+    { key: "bb", pane: false, kind: "bb", nameFa: "باندهای بولینگر (BB)", nameEn: "Bollinger Bands", color: "#5c6bc0", params: { period: 20, mult: 2 }, fields: [F_PERIOD, F_MULT] },
+    { key: "ichimoku", pane: false, kind: "ichimoku", nameFa: "ایچیموکو (Ichimoku)", nameEn: "Ichimoku Cloud", color: "#38bdf8",
+      params: { tenkan: 9, kijun: 26, senkouB: 52, disp: 26, showTenkan: true, showKijun: true, showSpanA: true, showSpanB: true, showChikou: true, colorTenkan: "#38BDF8", colorKijun: "#F97316", colorSpanA: "#26a69a", colorSpanB: "#ef5350", colorChikou: "#A78BFA" }, fields: [] },
+    { key: "supertrend", pane: false, kind: "supertrend", nameFa: "سوپرترند (Supertrend)", nameEn: "Supertrend", color: "#089981", params: { period: 10, mult: 3 }, fields: [F_PERIOD, F_MULT] },
+    { key: "vwap", pane: false, kind: "vwap", nameFa: "VWAP", nameEn: "VWAP", color: "#f5c542", params: {}, fields: [] },
+    { key: "psar", pane: false, kind: "psar", nameFa: "پارابولیک SAR", nameEn: "Parabolic SAR", color: "#f97316", params: { step: 0.02, max: 0.2 },
+      fields: [{ id: "step", fa: "گام (Step)", en: "Step", min: 0.001, max: 0.5, step: 0.001 }, { id: "max", fa: "حداکثر (Max)", en: "Max", min: 0.01, max: 1, step: 0.01 }] },
+    { key: "donchian", pane: false, kind: "donchian", nameFa: "کانال دانچین", nameEn: "Donchian Channels", color: "#29b6f6", params: { period: 20 }, fields: [F_PERIOD] },
+    { key: "keltner", pane: false, kind: "keltner", nameFa: "کانال کلتنر", nameEn: "Keltner Channels", color: "#ab47bc", params: { period: 20, mult: 2, atrPeriod: 10 }, fields: [F_PERIOD, F_MULT, { id: "atrPeriod", fa: "دوره ATR", en: "ATR period", min: 1, max: 200 }] },
+    { key: "pivots", pane: false, kind: "pivots", nameFa: "نقاط پیوت (Pivot)", nameEn: "Pivot Points", color: "#f5c542", params: {}, fields: [] },
+    { key: "vol", pane: false, kind: "vol", nameFa: "حجم (Volume)", nameEn: "Volume", color: "#26a69a", params: {}, fields: [] },
+    // ---- Momentum / Oscillators / Volume panes ----
+    { key: "rsi", pane: true, kind: "rsi", nameFa: "RSI", nameEn: "RSI", color: "#ba68c8", params: { period: 14 }, fields: [F_PERIOD] },
+    { key: "macd", pane: true, kind: "macd", nameFa: "MACD", nameEn: "MACD", color: "#29b6f6", params: { fast: 12, slow: 26, signal: 9 },
+      fields: [{ id: "fast", fa: "سریع (Fast)", en: "Fast", min: 1, max: 200 }, { id: "slow", fa: "کند (Slow)", en: "Slow", min: 2, max: 400 }, { id: "signal", fa: "سیگنال (Signal)", en: "Signal", min: 1, max: 200 }] },
+    { key: "stoch", pane: true, kind: "stoch", nameFa: "استوکاستیک", nameEn: "Stochastic", color: "#29b6f6", params: { k: 14, d: 3, smooth: 3 },
+      fields: [{ id: "k", fa: "دوره K", en: "K period", min: 1, max: 200 }, { id: "d", fa: "دوره D", en: "D period", min: 1, max: 200 }, { id: "smooth", fa: "هموارسازی", en: "Smooth", min: 1, max: 50 }] },
+    { key: "stochrsi", pane: true, kind: "stochrsi", nameFa: "استوکاستیک RSI", nameEn: "Stochastic RSI", color: "#ba68c8", params: { rsiP: 14, stochP: 14, k: 3, d: 3 },
+      fields: [{ id: "rsiP", fa: "دوره RSI", en: "RSI length", min: 2, max: 200 }, { id: "stochP", fa: "دوره Stochastic", en: "Stoch length", min: 2, max: 200 }, { id: "k", fa: "دوره K", en: "K smooth", min: 1, max: 50 }, { id: "d", fa: "دوره D", en: "D smooth", min: 1, max: 50 }] },
+    { key: "cci", pane: true, kind: "cci", nameFa: "CCI", nameEn: "CCI", color: "#ff9800", params: { period: 20 }, fields: [F_PERIOD] },
+    { key: "atr", pane: true, kind: "atr", nameFa: "ATR", nameEn: "ATR", color: "#26c6da", params: { period: 14 }, fields: [F_PERIOD] },
+    { key: "adx", pane: true, kind: "adx", nameFa: "ADX / DI", nameEn: "ADX", color: "#f5c542", params: { period: 14 }, fields: [F_PERIOD] },
+    { key: "obv", pane: true, kind: "obv", nameFa: "OBV", nameEn: "OBV", color: "#26a69a", params: {}, fields: [] },
+    { key: "mfi", pane: true, kind: "mfi", nameFa: "MFI", nameEn: "MFI", color: "#ab47bc", params: { period: 14 }, fields: [F_PERIOD] },
+    { key: "willr", pane: true, kind: "willr", nameFa: "Williams %R", nameEn: "Williams %R", color: "#ef5350", params: { period: 14 }, fields: [F_PERIOD] },
+    { key: "momentum", pane: true, kind: "momentum", nameFa: "مومنتوم (Momentum)", nameEn: "Momentum", color: "#26c6da", params: { period: 10 }, fields: [F_PERIOD] },
+    { key: "roc", pane: true, kind: "roc", nameFa: "ROC", nameEn: "ROC", color: "#ff9800", params: { period: 9 }, fields: [F_PERIOD] },
+    { key: "ao", pane: true, kind: "ao", nameFa: "Awesome Oscillator", nameEn: "Awesome Oscillator", color: "#26a69a", params: { fast: 5, slow: 34 },
+      fields: [{ id: "fast", fa: "سریع (Fast)", en: "Fast", min: 1, max: 100 }, { id: "slow", fa: "کند (Slow)", en: "Slow", min: 2, max: 300 }] }
   ];
+  const IND_BY_KEY = {};
+  IND_DEFS.forEach(d => { IND_BY_KEY[d.key] = d; });
+  // Keep legacy names used across the app
+  const OVERLAY_DEFS = IND_DEFS.filter(d => !d.pane);
+  const PANE_DEFS = IND_DEFS.filter(d => d.pane);
 
-  const PANE_DEFS = [
-    { key: "rsi", label: "RSI (14)", color: "#ba68c8" },
-    { key: "macd", label: "MACD (12,26,9)", color: "#29b6f6" },
-  ];
+  const IND_PARAMS_KEY = "tv_ind_params_v1";
+  const IND_FAVS_KEY = "tv_ind_favs_v1";
+  function indDefaultParams(key) { const d = IND_BY_KEY[key]; return JSON.parse(JSON.stringify((d && d.params) || {})); }
+  function indFieldOf(key, id) { const d = IND_BY_KEY[key]; return ((d && d.fields) || []).find(f => f.id === id) || null; }
+  function indLoadParams() {
+    const saved = lsGet(IND_PARAMS_KEY, {});
+    const out = {};
+    for (const def of IND_DEFS) {
+      const base = indDefaultParams(def.key);
+      const sv = saved && typeof saved === "object" && saved[def.key] && typeof saved[def.key] === "object" ? saved[def.key] : {};
+      for (const k of Object.keys(base)) {
+        const dv = base[k];
+        if (typeof dv === "number") {
+          const n = Number(sv[k]);
+          if (isFinite(n) && n > 0) base[k] = n;
+          const f = (def.fields || []).find(x => x.id === k);
+          if (f) base[k] = Math.max(f.min != null ? f.min : 0, Math.min(f.max != null ? f.max : 100000, base[k]));
+        } else if (typeof dv === "boolean") {
+          if (typeof sv[k] === "boolean") base[k] = sv[k];
+        } else if (typeof dv === "string") {
+          if (typeof sv[k] === "string" && /^#[0-9a-f]{6}$/i.test(sv[k])) base[k] = sv[k];
+        }
+      }
+      out[def.key] = base;
+    }
+    return out;
+  }
+  let indParams = indLoadParams();
+  let indFavs = lsGet(IND_FAVS_KEY, []);
+  if (!Array.isArray(indFavs)) indFavs = [];
+  indFavs = indFavs.filter(k => !!IND_BY_KEY[k]);
+  let indFilter = "all";
+  function saveIndParams() { lsSet(IND_PARAMS_KEY, indParams); }
+  function saveIndFavs() { lsSet(IND_FAVS_KEY, indFavs); }
 
   // ---------- Chart types (all 21 TradingView styles) ----------
   const CT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -3762,7 +4240,34 @@
   applyTgSafeArea();
 
   // Deep-link / startapp parameters: ?symbol=BTCUSDT&interval=4h or startapp=BTCUSDT_4h
-  const VALID_TF = ["1m","3m","5m","15m","30m","1h","2h","3h","4h","6h","8h","12h","1d","3d","1w"];
+  // ---------- v13: generic interval parsing (1m .. 45m, 2h, 3h, 1M months, custom intervals) ----------
+  const TF_UNIT_MS = { m: 60e3, h: 3600e3, d: 86400e3, w: 604800e3, M: 30 * 86400e3 };
+  const TF_RE = /^(\d{1,3})([mhdwM])$/;
+  function parseTf(tf) {
+    const m = TF_RE.exec(String(tf || "").trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 10);
+    if (!(n > 0)) return null;
+    return { n: n, unit: m[2], ms: n * TF_UNIT_MS[m[2]] };
+  }
+  function isValidTf(tf) {
+    const p = parseTf(tf);
+    if (!p) return false;
+    if (p.unit === "m" && p.n > 1440) return false;
+    if (p.unit === "h" && p.n > 1000) return false;
+    if (p.unit === "d" && p.n > 1000) return false;
+    if (p.unit === "w" && p.n > 520) return false;
+    if (p.unit === "M" && p.n > 120) return false;
+    return true;
+  }
+  function tfMsOf(tf) { const p = parseTf(tf); return p ? p.ms : 3600e3; }
+  function tfLabel(tf) {
+    const p = parseTf(tf);
+    if (!p) return String(tf || "");
+    if (p.unit === "d") return p.n + "D";
+    if (p.unit === "w") return p.n + "W";
+    return p.n + p.unit;
+  }
   function parseDeepLink() {
     const res = { symbol: null, interval: null, src: null };
     function applySymbol(raw) {
@@ -3773,7 +4278,7 @@
     }
     function applyInterval(raw) {
       const t = String(raw || "").trim().toLowerCase();
-      if (VALID_TF.includes(t)) res.interval = t;
+      if (isValidTf(t)) res.interval = t;
     }
     try {
       const sp = new URLSearchParams(window.location.search || "");
@@ -3808,7 +4313,7 @@
   // State
   let symbol = deepLink.symbol || lsGet("tv_symbol", "BTCUSDT");
   let interval = deepLink.interval || lsGet("tv_interval", "1h");
-  if (!VALID_TF.includes(interval)) interval = "1h";
+  if (!isValidTf(interval)) interval = "1h";
   if (deepLink.symbol) lsSet("tv_symbol", symbol);
   if (deepLink.interval) lsSet("tv_interval", interval);
   let chartType = lsGet("tv_chartType", "candles");
@@ -4178,6 +4683,10 @@
   if (DRAW_COLORS.indexOf(drawColor) === -1) drawColor = DRAW_COLORS[0];
 
   let drawTool = "none";
+  let drawCross = null; // v13: pre-placement dashed crosshair cursor position {x,y}
+  const CROSS_COLORS = ["#2962ff", "#f5c542", "#26c6da", "#ffffff", "#ef5350"];
+  let crossColor = lsGet("tv_cross_color_v1", "#2962ff");
+  if (CROSS_COLORS.indexOf(crossColor) === -1) crossColor = "#2962ff";
   let draft = null; // active shape: { type, color, width, points:[{t,p}], live:{t,p}|null, text? }
   let drawPointerId = null;
   let drawPressStart = null;
@@ -4237,9 +4746,8 @@
   }
 
   // Time <-> fractional candle index (anchors drawings through pan / zoom / timeframe change)
-  const TF_MS = { "1m": 60e3, "3m": 180e3, "5m": 300e3, "15m": 900e3, "30m": 1800e3, "1h": 3600e3, "2h": 7200e3, "3h": 10800e3, "4h": 14400e3, "6h": 21600e3, "8h": 28800e3, "12h": 43200e3, "1d": 86400e3, "3d": 259200e3, "1w": 604800e3 };
-  const AGG_TF = { "3h": { base: "1h", factor: 3, baseMs: 3600e3 } };
-  function tfMs() { return TF_MS[interval] || 3600e3; }
+  const TF_MS = {}; // legacy placeholder (kept for any old reference); use parseTf/tfMsOf
+  function tfMs() { return tfMsOf(interval); }
 
   function timeToFracIdx(t) {
     const n = candles.length;
@@ -4459,7 +4967,7 @@
     c.restore();
   }
 
-  function paintOne(c, d, preview, isSelected) {
+  function paintOne(c, d, preview, isSelected, isDraft) {
     const g = geom;
     if (!g) return;
     const color = d.color || DRAW_COLORS[0];
@@ -4471,7 +4979,8 @@
     const sel = !!isSelected && !preview;
     const dash = lineDashOf(d);
     const fillCol = fillOf(d, color);
-    const handle = (pt) => { if (!sel) anchorDot(c, pt, color, false); };
+    // v13: unselected drawings are crisp and clean with zero dots; dots show only while drafting (pre-placement)
+    const handle = (pt) => { if (isDraft) anchorDot(c, pt, color, true); };
     c.save();
     c.lineJoin = "round";
     c.lineCap = "round";
@@ -4605,13 +5114,7 @@
         const lastI = P.length - 1;
         const a = P[lastI - 1], b = P[lastI];
         if (Math.hypot(b.x - a.x, b.y - a.y) > 4) { c.fillStyle = color; arrowHead(c, a.x, a.y, b.x, b.y, 6 + lw * 1.4); }
-        if (!preview) {
-          if (sel) { for (const pt of P) handle(pt); }
-          else {
-            c.fillStyle = color;
-            for (const pt of P) { c.beginPath(); c.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2); c.fill(); }
-          }
-        }
+        if (isDraft) { for (const pt of P) anchorDot(c, pt, color, true); }
       }
     } else if (d.type === "brush") {
       if (P.length >= 2) {
@@ -4700,13 +5203,13 @@
       const kind = DRAW_TOOL_KIND[draft.type];
       const pts = draft.points.slice();
       if (kind === "brush") {
-        paintOne(c, { type: "brush", color: draft.color, width: draft.width || DEFAULT_DRAW_WIDTH, points: pts }, false);
+        paintOne(c, { type: "brush", color: draft.color, width: draft.width || DEFAULT_DRAW_WIDTH, points: pts }, false, false, true);
       } else if (kind === "path") {
         const pp = draft.live ? pts.concat([draft.live]) : pts.slice();
-        paintOne(c, { type: "path", color: draft.color, width: draft.width || DEFAULT_DRAW_WIDTH, points: pp }, true);
+        paintOne(c, { type: "path", color: draft.color, width: draft.width || DEFAULT_DRAW_WIDTH, points: pp }, true, false, true);
       } else if (kind === "two" || kind === "tap") {
         const pp = draft.live ? pts.concat([draft.live]) : pts.slice();
-        paintOne(c, { type: draft.type, color: draft.color, width: draft.width || DEFAULT_DRAW_WIDTH, points: pp, text: draft.text || "…" }, !!draft.live);
+        paintOne(c, { type: draft.type, color: draft.color, width: draft.width || DEFAULT_DRAW_WIDTH, points: pp, text: draft.text || "…" }, !!draft.live, false, true);
       }
     }
     c.restore();
@@ -5119,6 +5622,366 @@
     scheduleDraw();
   }
 
+  // ================= v13: Bar Replay (بازپخش کندل) + paper trading =================
+  const REPLAY_SPEEDS = [10, 7, 5, 3, 1, 0.5, 0.3, 0.2, 0.1];
+  const REPLAY_QTYS = [1, 2, 5, 10];
+  let replay = {
+    active: false, playing: false, speed: 1,
+    full: null, cutIdx: -1,
+    selectMode: false, hoverIdx: null,
+    showTrade: false, qty: 1,
+    trade: null, realized: 0,
+    timer: null
+  };
+  let replaySelectPointer = null;
+
+  function replayLastPrice() { return candles.length ? candles[candles.length - 1][4] : 0; }
+  function replayPnl() {
+    if (!replay.trade) return 0;
+    const p = replayLastPrice();
+    const t = replay.trade;
+    return (t.side === "long" ? p - t.entry : t.entry - p) * t.qty;
+  }
+  function replaySpeedText(v) { return (v >= 1 ? v + "X" : v + "x"); }
+  function findClosestIdxIn(arr, ts) {
+    if (!arr || !arr.length) return 0;
+    let best = 0, diff = Math.abs(arr[0][0] - ts);
+    for (let i = 1; i < arr.length; i++) { const d = Math.abs(arr[i][0] - ts); if (d < diff) { diff = d; best = i; } }
+    return best;
+  }
+
+  function enterReplay() {
+    if (!candles.length) { showToast(T("داده‌ای برای بازپخش نیست", "No candles to replay")); return; }
+    if (replay.active) return;
+    if (drawTool !== "none") finishTool();
+    deselectDrawing();
+    closeSheets();
+    replay.active = true;
+    replay.playing = false;
+    replay.full = candles.slice();
+    replay.cutIdx = candles.length - 1;
+    replay.selectMode = true;
+    replay.hoverIdx = null;
+    replay.speed = 1;
+    replay.showTrade = false;
+    replay.qty = 1;
+    replay.trade = null;
+    replay.realized = 0;
+    replaySelectPointer = null;
+    scrollShift = 0;
+    crosshair = null;
+    hideReplayMenus();
+    updateReplayUI();
+    scheduleDraw();
+    showToast(T("بازپخش کندل فعال شد — روی چارت بزن تا کندل شروع را انتخاب کنی", "Bar Replay on — tap the chart to pick the starting bar"));
+  }
+
+  function applyReplayCut(idx) {
+    if (!replay.active || !replay.full) return;
+    const full = replay.full;
+    replay.cutIdx = clamp(Math.round(idx), 0, full.length - 1);
+    candles = full.slice(0, replay.cutIdx + 1);
+    replay.selectMode = false;
+    replay.hoverIdx = null;
+    replaySelectPointer = null;
+    crosshair = null;
+    scrollShift = 0;
+    derivedCache = { key: null, val: null };
+    updateReplayUI();
+    render();
+  }
+
+  function exitReplay() {
+    if (!replay.active) return;
+    stopReplayTimer();
+    replay.playing = false;
+    replay.active = false;
+    replay.selectMode = false;
+    replay.hoverIdx = null;
+    replaySelectPointer = null;
+    if (replay.full) candles = replay.full.slice();
+    replay.full = null;
+    replay.cutIdx = -1;
+    replay.trade = null;
+    replay.realized = 0;
+    replay.showTrade = false;
+    derivedCache = { key: null, val: null };
+    scrollShift = 0;
+    crosshair = null;
+    hideReplayMenus();
+    updateReplayUI();
+    scheduleDraw();
+    showToast(T("بازپخش کندل بسته شد و چارت به حالت زنده برگشت", "Bar Replay closed — back to live chart"));
+  }
+
+  function stopReplayTimer() {
+    if (replay.timer) { clearTimeout(replay.timer); replay.timer = null; }
+  }
+  function pauseReplay(silent) {
+    replay.playing = false;
+    stopReplayTimer();
+    updateReplayUI();
+    if (!silent) scheduleDraw();
+  }
+  function scheduleReplayTick() {
+    stopReplayTimer();
+    const delay = Math.max(60, Math.round(1000 / Math.max(0.05, replay.speed)));
+    replay.timer = setTimeout(() => {
+      if (!replay.playing || !replay.active) return;
+      const ok = stepReplay(1);
+      if (replay.playing && ok) scheduleReplayTick();
+    }, delay);
+  }
+  function stepReplay(nSteps) {
+    if (!replay.active || !replay.full) return false;
+    const full = replay.full;
+    if (replay.cutIdx >= full.length - 1) return false;
+    const next = clamp(replay.cutIdx + nSteps, 0, full.length - 1);
+    replay.cutIdx = next;
+    candles = full.slice(0, next + 1);
+    scrollShift = 0;
+    replay.hoverIdx = null;
+    crosshair = null;
+    derivedCache = { key: null, val: null };
+    updateReplayUI();
+    render();
+    if (replay.cutIdx >= full.length - 1) {
+      if (replay.playing) { pauseReplay(true); showToast(T("به آخرین کندل رسیدی", "Reached the last bar")); }
+      return false;
+    }
+    return true;
+  }
+  function toggleReplayPlay() {
+    if (!replay.active || !replay.full) return;
+    if (replay.playing) { pauseReplay(); return; }
+    if (replay.cutIdx >= replay.full.length - 1) {
+      applyReplayCut(Math.max(0, Math.floor(replay.full.length * 0.5)));
+    }
+    replay.playing = true;
+    scheduleReplayTick();
+    updateReplayUI();
+    scheduleDraw();
+  }
+
+  function replayTradeInfoText() {
+    if (replay.trade) {
+      const t = replay.trade;
+      const pnl = replayPnl();
+      const pct = t.entry ? (pnl / (t.entry * t.qty)) * 100 : 0;
+      const sideTxt = t.side === "long" ? T("لانگ (خرید)", "LONG") : T("شورت (فروش)", "SHORT");
+      return `${sideTxt} ${t.qty} @ ${fmtPrice(t.entry)} · ${T("سود/زیان در جریان", "Unrealized PnL")} ${fmtPnl(pnl)} (${pnl >= 0 ? "+" : "-"}${Math.abs(pct).toFixed(2)}%)`;
+    }
+    if (replay.realized !== 0) return `${T("سود/زیان محقق‌شده", "Realized PnL")} ${fmtPnl(replay.realized)}`;
+    return "";
+  }
+  function replayOpenTrade(side) {
+    const price = replayLastPrice();
+    if (!price) return;
+    if (replay.trade) closeReplayTrade(price, true);
+    replay.trade = { side: side, qty: replay.qty, entry: price };
+    updateReplayUI();
+    scheduleDraw();
+  }
+  function closeReplayTrade(price, silent) {
+    if (!replay.trade) return;
+    const t = replay.trade;
+    const px = price || replayLastPrice();
+    const pnl = (t.side === "long" ? px - t.entry : t.entry - px) * t.qty;
+    replay.realized += pnl;
+    replay.trade = null;
+    updateReplayUI();
+    scheduleDraw();
+    if (!silent) showToast(T(`معامله بسته شد · سود/زیان ${fmtPnl(pnl)}`, `Position closed · PnL ${fmtPnl(pnl)}`));
+  }
+
+  const RP_ICONS = {
+    select: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16"/><path d="M19 12H9"/><path d="M12.5 8.5L9 12l3.5 3.5"/></svg>',
+    date: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.2"/><path d="M4 9.5h16"/><path d="M8.5 3.5v3.5M15.5 3.5v3.5"/><path d="M13.5 13.5H10"/><path d="M11.6 12l-1.6 1.5 1.6 1.5"/></svg>',
+    first: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h8l1 3h5v8h-6l-1-3H6"/></svg>',
+    random: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    last: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5.5v13l9-6.5z" fill="currentColor" stroke="none"/><path d="M18 5v14"/></svg>',
+    trade: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 6.5"/></svg>'
+  };
+  function renderReplayMenu() {
+    const menu = $("replayMenu");
+    if (!menu || !replay.full) return;
+    const atEnd = replay.cutIdx >= replay.full.length - 1;
+    menu.dir = lang === "en" ? "ltr" : "rtl";
+    menu.innerHTML = `
+      <button class="rp-menu-item" data-rp-act="select" type="button" role="menuitem">${RP_ICONS.select}<span>${T("انتخاب کندل", "Select bar")}</span></button>
+      <button class="rp-menu-item" data-rp-act="date" type="button" role="menuitem">${RP_ICONS.date}<span>${T("انتخاب تاریخ…", "Select date…")}</span></button>
+      <button class="rp-menu-item" data-rp-act="first" type="button" role="menuitem">${RP_ICONS.first}<span>${T("اولین تاریخ موجود", "Select the first available date")}</span></button>
+      <button class="rp-menu-item" data-rp-act="random" type="button" role="menuitem">${RP_ICONS.random}<span>${T("کندل تصادفی", "Random bar")}</span></button>
+      <button class="rp-menu-item" data-rp-act="last" type="button" role="menuitem"${atEnd ? " disabled" : ""}>${RP_ICONS.last}<span>${T("پرش به آخرین کندل", "Jump to the last bar")}</span></button>
+      <div class="rp-menu-sep"></div>
+      <button class="rp-menu-item" data-rp-act="trade" type="button" role="menuitem">${RP_ICONS.trade}<span>${T("نمایش دکمه‌های معامله", "Show trading buttons")}</span>${replay.showTrade ? '<span class="rp-menu-check">✓</span>' : ""}</button>`;
+  }
+  function renderReplaySpeedMenu() {
+    const menu = $("replaySpeedMenu");
+    if (!menu) return;
+    menu.innerHTML = REPLAY_SPEEDS.map(v => `<button class="rp-speed-item${Math.abs(v - replay.speed) < 1e-9 ? " active" : ""}" data-rp-speed="${v}" type="button" role="menuitemradio" aria-checked="${Math.abs(v - replay.speed) < 1e-9}"><span>${replaySpeedText(v)}</span><span class="rp-radio"></span></button>`).join("");
+  }
+  function hideReplayMenus() {
+    const m = $("replayMenu"); if (m) m.classList.add("hidden");
+    const sm = $("replaySpeedMenu"); if (sm) sm.classList.add("hidden");
+    const sp = $("rpSpeed"); if (sp) sp.classList.remove("active");
+  }
+  function toggleReplayMenu() {
+    const m = $("replayMenu"); if (!m) return;
+    const willOpen = m.classList.contains("hidden");
+    hideReplayMenus();
+    if (willOpen) { renderReplayMenu(); m.classList.remove("hidden"); }
+  }
+  function toggleReplaySpeedMenu() {
+    const m = $("replaySpeedMenu"); if (!m) return;
+    const willOpen = m.classList.contains("hidden");
+    hideReplayMenus();
+    if (willOpen) { renderReplaySpeedMenu(); m.classList.remove("hidden"); const sp = $("rpSpeed"); if (sp) sp.classList.add("active"); }
+  }
+  function toDatetimeLocalVal(ts) {
+    const d = new Date(ts);
+    const p2 = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+  function openReplayDateModal() {
+    if (!replay.full) return;
+    const wrapEl = $("replayDateModal");
+    if (!wrapEl) return;
+    const inp = $("rpDateInput");
+    const cur = replay.full[clamp(replay.cutIdx, 0, replay.full.length - 1)][0];
+    inp.value = toDatetimeLocalVal(cur);
+    inp.min = toDatetimeLocalVal(replay.full[0][0]);
+    inp.max = toDatetimeLocalVal(replay.full[replay.full.length - 1][0]);
+    $("rpDateTitle").textContent = T("انتخاب تاریخ و ساعت کندل", "Select bar date & time");
+    $("rpDateCancel").textContent = T("لغو", "Cancel");
+    $("rpDateOk").textContent = T("تایید", "Confirm");
+    wrapEl.classList.add("open");
+    wrapEl.setAttribute("aria-hidden", "false");
+  }
+  function closeReplayDateModal() {
+    const wrapEl = $("replayDateModal");
+    if (!wrapEl) return;
+    wrapEl.classList.remove("open");
+    wrapEl.setAttribute("aria-hidden", "true");
+  }
+  function confirmReplayDate() {
+    const inp = $("rpDateInput");
+    const ts = inp && inp.value ? new Date(inp.value).getTime() : NaN;
+    closeReplayDateModal();
+    if (!isFinite(ts) || !replay.full) return;
+    applyReplayCut(findClosestIdxIn(replay.full, ts));
+  }
+
+  function updateReplayUI() {
+    const ui = $("replayUi");
+    if (!ui) return;
+    ui.classList.toggle("on", !!replay.active);
+    ui.setAttribute("aria-hidden", replay.active ? "false" : "true");
+    document.body.classList.toggle("replay-active", !!replay.active);
+    if (!replay.active) { hideReplayMenus(); return; }
+    const selGroup = $("rpSelGroup");
+    if (selGroup) selGroup.classList.toggle("active", !!replay.selectMode);
+    const sb = $("rpSelectBar");
+    if (sb) { sb.classList.toggle("active", !!replay.selectMode); sb.title = T("انتخاب کندل", "Select bar"); }
+    const mb = $("rpMenuBtn"); if (mb) mb.title = T("گزینه‌های بازپخش", "Replay options");
+    const play = $("rpPlay");
+    if (play) {
+      play.title = replay.playing ? T("توقف", "Pause") : T("پخش", "Play");
+      const path = $("rpPlayPath");
+      if (path) path.setAttribute("d", replay.playing ? "M7 4.5h3.4v15H7zM13.6 4.5H17v15h-3.4z" : "M7 4.5v15l13-7.5z");
+    }
+    const sp = $("rpSpeed");
+    if (sp) { sp.textContent = replaySpeedText(replay.speed); sp.title = T("سرعت پخش", "Replay speed"); }
+    const tfEl = $("rpTf"); if (tfEl) tfEl.textContent = interval;
+    const stepBtn = $("rpStep"); if (stepBtn) stepBtn.title = T("کندل بعدی", "Step forward");
+    const closeBtn = $("rpClose"); if (closeBtn) closeBtn.title = T("بستن بازپخش", "Close replay");
+    const bar = $("replayTradeBar");
+    if (bar) bar.classList.toggle("hidden", !replay.showTrade);
+    const info = $("replayTradeInfo");
+    if (info) {
+      const txt = replayTradeInfoText();
+      info.textContent = txt;
+      info.classList.toggle("hidden", !replay.showTrade || !txt);
+    }
+    const rtSell = $("rtSell"), rtBuy = $("rtBuy"), rtQty = $("rtQty"), rtFlat = $("rtFlatten");
+    if (rtSell) { rtSell.textContent = T("فروش", "Sell"); rtSell.classList.toggle("on", !!replay.trade && replay.trade.side === "short"); }
+    if (rtBuy) { rtBuy.textContent = T("خرید", "Buy"); rtBuy.classList.toggle("on", !!replay.trade && replay.trade.side === "long"); }
+    if (rtQty) { rtQty.textContent = String(replay.qty); rtQty.title = T("حجم معامله", "Quantity"); }
+    if (rtFlat) rtFlat.textContent = T("بستن", "Flatten");
+    const menu = $("replayMenu");
+    if (menu && !menu.classList.contains("hidden")) renderReplayMenu();
+    const smenu = $("replaySpeedMenu");
+    if (smenu && !smenu.classList.contains("hidden")) renderReplaySpeedMenu();
+  }
+
+  function bindReplayUI() {
+    const ui = $("replayUi");
+    if (ui) {
+      ui.addEventListener("click", e => {
+        if (e.target.closest("#rpSelectBar")) {
+          replay.selectMode = !replay.selectMode;
+          replay.hoverIdx = null;
+          hideReplayMenus();
+          updateReplayUI();
+          scheduleDraw();
+          if (replay.selectMode) showToast(T("روی چارت بزن یا بکش تا کندل شروع بازپخش را انتخاب کنی", "Tap or drag on the chart to select the replay start bar"));
+          return;
+        }
+        if (e.target.closest("#rpMenuBtn")) { toggleReplayMenu(); return; }
+        if (e.target.closest("#rpPlay")) { toggleReplayPlay(); return; }
+        if (e.target.closest("#rpSpeed")) { toggleReplaySpeedMenu(); return; }
+        if (e.target.closest("#rpStep")) {
+          if (replay.playing) pauseReplay(true);
+          if (!stepReplay(1)) showToast(T("به آخرین کندل رسیدی", "Already at the last bar"));
+          return;
+        }
+        if (e.target.closest("#rpClose")) { exitReplay(); return; }
+        if (e.target.closest("#rtSell")) { replayOpenTrade("short"); return; }
+        if (e.target.closest("#rtBuy")) { replayOpenTrade("long"); return; }
+        if (e.target.closest("#rtQty")) { replay.qty = REPLAY_QTYS[(REPLAY_QTYS.indexOf(replay.qty) + 1) % REPLAY_QTYS.length]; updateReplayUI(); return; }
+        if (e.target.closest("#rtFlatten")) { closeReplayTrade(); return; }
+      });
+    }
+    const menu = $("replayMenu");
+    if (menu) menu.addEventListener("click", e => {
+      const btn = e.target.closest("[data-rp-act]");
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.rpAct;
+      hideReplayMenus();
+      if (act === "select") {
+        replay.selectMode = true; replay.hoverIdx = null; updateReplayUI(); scheduleDraw();
+        showToast(T("روی چارت بزن یا بکش تا کندل شروع بازپخش را انتخاب کنی", "Tap or drag on the chart to select the replay start bar"));
+      } else if (act === "date") { openReplayDateModal(); }
+      else if (act === "first") { applyReplayCut(0); }
+      else if (act === "random") { if (replay.full && replay.full.length > 1) applyReplayCut(Math.floor(Math.random() * (replay.full.length - 1))); }
+      else if (act === "last") { if (replay.full) applyReplayCut(replay.full.length - 1); }
+      else if (act === "trade") { replay.showTrade = !replay.showTrade; updateReplayUI(); scheduleDraw(); }
+    });
+    const smenu = $("replaySpeedMenu");
+    if (smenu) smenu.addEventListener("click", e => {
+      const btn = e.target.closest("[data-rp-speed]");
+      if (!btn) return;
+      replay.speed = Number(btn.dataset.rpSpeed) || 1;
+      hideReplayMenus();
+      if (replay.playing) { stopReplayTimer(); scheduleReplayTick(); }
+      updateReplayUI();
+    });
+    const dm = $("replayDateModal");
+    if (dm) {
+      dm.addEventListener("click", e => { if (e.target === dm) closeReplayDateModal(); });
+      $("rpDateCancel").addEventListener("click", closeReplayDateModal);
+      $("rpDateOk").addEventListener("click", confirmReplayDate);
+      $("rpDateInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); confirmReplayDate(); } });
+    }
+    document.addEventListener("pointerdown", e => {
+      if (!replay.active) return;
+      const t = e.target;
+      if (t && (t.closest(".replay-menu") || t.closest(".replay-speed-menu") || t.closest("#rpMenuBtn") || t.closest("#rpSpeed"))) return;
+      const m1 = $("replayMenu"), m2 = $("replaySpeedMenu");
+      if ((m1 && !m1.classList.contains("hidden")) || (m2 && !m2.classList.contains("hidden"))) hideReplayMenus();
+    }, true);
+  }
+
   // DOM refs
   const $ = id => document.getElementById(id);
   const canvas = $("chart");
@@ -5148,7 +6011,8 @@
   function fmtTime(ts) {
     const d = new Date(ts);
     const pad = n => String(n).padStart(2, "0");
-    if (interval === "1d" || interval === "3d" || interval === "1w") {
+    const u = (parseTf(interval) || { unit: "h" }).unit;
+    if (u === "d" || u === "w" || u === "M") {
       return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;
     }
     return `${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -5263,6 +6127,286 @@
     // Chikou Span: close plotted 26 bars back (display index i shows close[i + disp])
     for (let i = 0; i + disp < n; i++) chikou[i] = closes[i + disp];
     return { tenkan, kijun, spanA, spanB, chikou, disp, tenkanP, kijunP, senkouBP };
+  }
+
+  // ---------- v13: additional indicator math (all real calculations on OHLCV) ----------
+  function calcWMA(arr, period) {
+    const out = new Array(arr.length).fill(null);
+    period = Math.max(1, Math.round(period || 14));
+    const denom = period * (period + 1) / 2;
+    for (let i = period - 1; i < arr.length; i++) {
+      let sm = 0;
+      for (let j = 0; j < period; j++) sm += arr[i - j] * (period - j);
+      out[i] = sm / denom;
+    }
+    return out;
+  }
+  function calcDonchian(src, period) {
+    period = Math.max(1, Math.round(period || 20));
+    const n = src.length;
+    const upper = new Array(n).fill(null), lower = new Array(n).fill(null), mid = new Array(n).fill(null);
+    for (let i = period - 1; i < n; i++) {
+      let hi = -Infinity, lo = Infinity;
+      for (let j = i - period + 1; j <= i; j++) { if (src[j][2] > hi) hi = src[j][2]; if (src[j][3] < lo) lo = src[j][3]; }
+      upper[i] = hi; lower[i] = lo; mid[i] = (hi + lo) / 2;
+    }
+    return { upper, mid, lower };
+  }
+  function calcATRSeries(src, period) {
+    period = Math.max(1, Math.round(period || 14));
+    const n = src.length;
+    const out = new Array(n).fill(null);
+    if (n < 2) return out;
+    let sum = 0, atr = null;
+    for (let i = 1; i < n; i++) {
+      const h = src[i][2], l = src[i][3], pc = src[i - 1][4];
+      const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+      if (i < period) { sum += tr; if (i === period - 1) { atr = sum / period; out[i] = atr; } }
+      else if (atr !== null) { atr = (atr * (period - 1) + tr) / period; out[i] = atr; }
+    }
+    return out;
+  }
+  function calcKeltner(src, period, mult, atrPeriod) {
+    const closes = src.map(c => c[4]);
+    const ema = calcEMA(closes, Math.max(1, Math.round(period || 20)));
+    const atr = calcATRSeries(src, Math.max(1, Math.round(atrPeriod || 10)));
+    const n = src.length;
+    const upper = new Array(n).fill(null), lower = new Array(n).fill(null);
+    for (let i = 0; i < n; i++) {
+      if (ema[i] !== null && atr[i] !== null) { upper[i] = ema[i] + mult * atr[i]; lower[i] = ema[i] - mult * atr[i]; }
+    }
+    return { upper, mid: ema, lower };
+  }
+  function calcSupertrend(src, period, mult) {
+    period = Math.max(1, Math.round(period || 10));
+    mult = Number(mult) > 0 ? Number(mult) : 3;
+    const n = src.length;
+    const line = new Array(n).fill(null);
+    const dir = new Array(n).fill(0);
+    const atr = calcATRSeries(src, period);
+    let finalUpper = null, finalLower = null, trend = 1;
+    for (let i = 0; i < n; i++) {
+      if (atr[i] === null) continue;
+      const hl2 = (src[i][2] + src[i][3]) / 2;
+      const basicUpper = hl2 + mult * atr[i];
+      const basicLower = hl2 - mult * atr[i];
+      if (finalUpper === null) { finalUpper = basicUpper; finalLower = basicLower; trend = 1; }
+      else {
+        finalUpper = (basicUpper < finalUpper || src[i - 1][4] > finalUpper) ? basicUpper : finalUpper;
+        finalLower = (basicLower > finalLower || src[i - 1][4] < finalLower) ? basicLower : finalLower;
+        if (trend === 1 && src[i][4] < finalLower) trend = -1;
+        else if (trend === -1 && src[i][4] > finalUpper) trend = 1;
+      }
+      dir[i] = trend;
+      line[i] = trend === 1 ? finalLower : finalUpper;
+    }
+    return { line, dir };
+  }
+  function calcPSAR(src, step, maxStep) {
+    step = Number(step) > 0 ? Number(step) : 0.02;
+    maxStep = Number(maxStep) > 0 ? Number(maxStep) : 0.2;
+    const n = src.length;
+    const out = new Array(n).fill(null);
+    if (n < 2) return out;
+    let up = src[1][4] >= src[0][4];
+    let sar = up ? src[0][3] : src[0][2];
+    let ep = up ? src[1][2] : src[1][3];
+    let af = step;
+    out[0] = sar;
+    for (let i = 1; i < n; i++) {
+      sar = sar + af * (ep - sar);
+      if (up) {
+        sar = Math.min(sar, src[i - 1][3], i > 1 ? src[i - 2][3] : src[i - 1][3]);
+        if (src[i][3] < sar) { up = false; sar = ep; ep = src[i][3]; af = step; }
+        else if (src[i][2] > ep) { ep = src[i][2]; af = Math.min(maxStep, af + step); }
+      } else {
+        sar = Math.max(sar, src[i - 1][2], i > 1 ? src[i - 2][2] : src[i - 1][2]);
+        if (src[i][2] > sar) { up = true; sar = ep; ep = src[i][2]; af = step; }
+        else if (src[i][3] < ep) { ep = src[i][3]; af = Math.min(maxStep, af + step); }
+      }
+      out[i] = sar;
+    }
+    return out;
+  }
+  function calcVWAP(src) {
+    const n = src.length;
+    const out = new Array(n).fill(null);
+    let day = null, cumPV = 0, cumV = 0;
+    for (let i = 0; i < n; i++) {
+      const cd = src[i];
+      const d = new Date(cd[0]);
+      const dk = d.getUTCFullYear() * 10000 + d.getUTCMonth() * 100 + d.getUTCDate();
+      if (day === null || dk !== day) { day = dk; cumPV = 0; cumV = 0; }
+      const tp = (cd[2] + cd[3] + cd[4]) / 3;
+      const v = cd[5] || 0;
+      if (v > 0) { cumPV += tp * v; cumV += v; out[i] = cumV > 0 ? cumPV / cumV : tp; }
+    }
+    return out;
+  }
+  function calcPivots(src) {
+    const n = src.length;
+    if (!n) return null;
+    const lastT = src[n - 1][0];
+    const d = new Date(lastT);
+    const dayStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const prevDayStart = dayStart - 86400e3;
+    let hi = -Infinity, lo = Infinity, cl = null;
+    for (let i = n - 1; i >= 0; i--) {
+      if (src[i][0] >= dayStart) continue;
+      if (src[i][0] >= prevDayStart) {
+        if (src[i][2] > hi) hi = src[i][2];
+        if (src[i][3] < lo) lo = src[i][3];
+        cl = src[i][4];
+      } else break;
+    }
+    if (cl === null) {
+      if (n < 2) return null;
+      hi = src[n - 2][2]; lo = src[n - 2][3]; cl = src[n - 2][4];
+    }
+    const P = (hi + lo + cl) / 3;
+    const R1 = 2 * P - lo, S1 = 2 * P - hi;
+    const R2 = P + (hi - lo), S2 = P - (hi - lo);
+    const R3 = hi + 2 * (P - lo), S3 = lo - 2 * (hi - P);
+    return [{ k: "R3", v: R3 }, { k: "R2", v: R2 }, { k: "R1", v: R1 }, { k: "P", v: P }, { k: "S1", v: S1 }, { k: "S2", v: S2 }, { k: "S3", v: S3 }];
+  }
+  function smaNullable(arr, period) {
+    const out = new Array(arr.length).fill(null);
+    period = Math.max(1, Math.round(period || 1));
+    for (let i = 0; i < arr.length; i++) {
+      if (i < period - 1) continue;
+      let sm = 0, ok = true;
+      for (let j = i - period + 1; j <= i; j++) { if (arr[j] === null || arr[j] === undefined) { ok = false; break; } sm += arr[j]; }
+      if (ok) out[i] = sm / period;
+    }
+    return out;
+  }
+  function calcStoch(highs, lows, closes, kP, dP, smooth) {
+    kP = Math.max(1, Math.round(kP || 14)); dP = Math.max(1, Math.round(dP || 3)); smooth = Math.max(1, Math.round(smooth || 3));
+    const n = closes.length;
+    const raw = new Array(n).fill(null);
+    for (let i = kP - 1; i < n; i++) {
+      let hi = -Infinity, lo = Infinity;
+      for (let j = i - kP + 1; j <= i; j++) { if (highs[j] > hi) hi = highs[j]; if (lows[j] < lo) lo = lows[j]; }
+      raw[i] = hi === lo ? 50 : ((closes[i] - lo) / (hi - lo)) * 100;
+    }
+    const kArr = smaNullable(raw, smooth);
+    const dArr = smaNullable(kArr, dP);
+    return { k: kArr, d: dArr };
+  }
+  function calcStochRSI(closes, rsiP, stochP, kP, dP) {
+    const rsi = calcRSI(closes, Math.max(2, Math.round(rsiP || 14)));
+    stochP = Math.max(2, Math.round(stochP || 14));
+    const n = closes.length;
+    const raw = new Array(n).fill(null);
+    for (let i = 0; i < n; i++) {
+      if (i < stochP - 1 || rsi[i] === null) continue;
+      let hi = -Infinity, lo = Infinity, ok = true;
+      for (let j = i - stochP + 1; j <= i; j++) { if (rsi[j] === null) { ok = false; break; } if (rsi[j] > hi) hi = rsi[j]; if (rsi[j] < lo) lo = rsi[j]; }
+      if (!ok) continue;
+      raw[i] = hi === lo ? 50 : ((rsi[i] - lo) / (hi - lo)) * 100;
+    }
+    const kArr = smaNullable(raw, Math.max(1, Math.round(kP || 3)));
+    const dArr = smaNullable(kArr, Math.max(1, Math.round(dP || 3)));
+    return { k: kArr, d: dArr };
+  }
+  function calcCCI(src, period) {
+    period = Math.max(1, Math.round(period || 20));
+    const n = src.length;
+    const tp = src.map(c => (c[2] + c[3] + c[4]) / 3);
+    const smaArr = calcSMA(tp, period);
+    const out = new Array(n).fill(null);
+    for (let i = period - 1; i < n; i++) {
+      let md = 0;
+      for (let j = i - period + 1; j <= i; j++) md += Math.abs(tp[j] - smaArr[i]);
+      md /= period;
+      out[i] = md === 0 ? 0 : (tp[i] - smaArr[i]) / (0.015 * md);
+    }
+    return out;
+  }
+  function calcADX(src, period) {
+    period = Math.max(1, Math.round(period || 14));
+    const n = src.length;
+    const adx = new Array(n).fill(null), plusDI = new Array(n).fill(null), minusDI = new Array(n).fill(null);
+    if (n < period + 1) return { adx, plusDI, minusDI };
+    const trs = [0], pdms = [0], mdms = [0];
+    for (let i = 1; i < n; i++) {
+      const h = src[i][2], l = src[i][3], pc = src[i - 1][4];
+      trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+      const up = h - src[i - 1][2], dn = src[i - 1][3] - l;
+      pdms.push(up > dn && up > 0 ? up : 0);
+      mdms.push(dn > up && dn > 0 ? dn : 0);
+    }
+    let trS = 0, pDMS = 0, mDMS = 0, dxSmooth = null, count = 0;
+    for (let i = 1; i < n; i++) {
+      if (i <= period) { trS += trs[i]; pDMS += pdms[i]; mDMS += mdms[i]; if (i < period) continue; }
+      else { trS = trS - trS / period + trs[i]; pDMS = pDMS - pDMS / period + pdms[i]; mDMS = mDMS - mDMS / period + mdms[i]; }
+      const pdi = trS > 0 ? 100 * pDMS / trS : 0;
+      const mdi = trS > 0 ? 100 * mDMS / trS : 0;
+      plusDI[i] = pdi; minusDI[i] = mdi;
+      const dx = (pdi + mdi) > 0 ? 100 * Math.abs(pdi - mdi) / (pdi + mdi) : 0;
+      if (dxSmooth === null) { dxSmooth = dx; count = 1; }
+      else { dxSmooth = (dxSmooth * (period - 1) + dx) / period; count++; }
+      if (count >= period) adx[i] = dxSmooth;
+    }
+    return { adx, plusDI, minusDI };
+  }
+  function calcOBV(src) {
+    const out = new Array(src.length).fill(0);
+    let v = 0;
+    for (let i = 1; i < src.length; i++) {
+      if (src[i][4] > src[i - 1][4]) v += src[i][5] || 0;
+      else if (src[i][4] < src[i - 1][4]) v -= src[i][5] || 0;
+      out[i] = v;
+    }
+    return out;
+  }
+  function calcMFI(src, period) {
+    period = Math.max(1, Math.round(period || 14));
+    const n = src.length;
+    const out = new Array(n).fill(null);
+    const tp = src.map(c => (c[2] + c[3] + c[4]) / 3);
+    const pmf = new Array(n).fill(0), nmf = new Array(n).fill(0);
+    for (let i = 1; i < n; i++) {
+      const mf = tp[i] * (src[i][5] || 0);
+      if (tp[i] > tp[i - 1]) pmf[i] = mf; else if (tp[i] < tp[i - 1]) nmf[i] = mf;
+    }
+    for (let i = period; i < n; i++) {
+      let pp = 0, ng = 0;
+      for (let j = i - period + 1; j <= i; j++) { pp += pmf[j]; ng += nmf[j]; }
+      out[i] = ng === 0 ? 100 : 100 - 100 / (1 + pp / ng);
+    }
+    return out;
+  }
+  function calcWillR(highs, lows, closes, period) {
+    period = Math.max(1, Math.round(period || 14));
+    const n = closes.length;
+    const out = new Array(n).fill(null);
+    for (let i = period - 1; i < n; i++) {
+      let hi = -Infinity, lo = Infinity;
+      for (let j = i - period + 1; j <= i; j++) { if (highs[j] > hi) hi = highs[j]; if (lows[j] < lo) lo = lows[j]; }
+      out[i] = hi === lo ? -50 : ((hi - closes[i]) / (hi - lo)) * -100;
+    }
+    return out;
+  }
+  function calcMomentum(closes, period) {
+    period = Math.max(1, Math.round(period || 10));
+    const out = new Array(closes.length).fill(null);
+    for (let i = period; i < closes.length; i++) out[i] = closes[i] - closes[i - period];
+    return out;
+  }
+  function calcROC(closes, period) {
+    period = Math.max(1, Math.round(period || 9));
+    const out = new Array(closes.length).fill(null);
+    for (let i = period; i < closes.length; i++) { const b = closes[i - period]; out[i] = b ? ((closes[i] - b) / b) * 100 : 0; }
+    return out;
+  }
+  function calcAO(src, fast, slow) {
+    fast = Math.max(1, Math.round(fast || 5)); slow = Math.max(2, Math.round(slow || 34));
+    const med = src.map(c => (c[2] + c[3]) / 2);
+    const f = calcSMA(med, fast), sl = calcSMA(med, slow);
+    const out = new Array(src.length).fill(null);
+    for (let i = 0; i < src.length; i++) if (f[i] !== null && sl[i] !== null) out[i] = f[i] - sl[i];
+    return out;
   }
 
   // Layout geometry cache for interaction
@@ -5965,10 +7109,10 @@
 
     const isDerivedNonTime = DERIVED_NONTIME_TYPES.indexOf(chartType) !== -1;
     const isSlotDerived = SLOT_DERIVED_TYPES.indexOf(chartType) !== -1;
-    const activePanes = isDerivedNonTime ? [] : PANE_DEFS.filter(p => activeInds[p.key]).map(p => p.key);
+    const activePanes = isDerivedNonTime ? [] : PANE_DEFS.filter(p => activeInds[p.key]);
     const paneCount = activePanes.length;
     const availH = Math.max(120, H - timeH);
-    const paneH = paneCount ? Math.min(Math.floor(availH * 0.22), 115) : 0;
+    const paneH = paneCount ? Math.min(Math.floor(availH * 0.22), 115, Math.max(54, Math.floor(availH * 0.5 / paneCount))) : 0;
     const mainH = Math.max(90, availH - paneH * paneCount);
     const topPad = 30;
     const mainPlotTop = topPad;
@@ -5994,15 +7138,36 @@
     const highs = candles.map(c => c[2]);
     const lows = candles.map(c => c[3]);
 
-    // Precompute indicators
+    // Precompute indicators (v13: parameterized catalog)
     const indData = {};
-    if (activeInds.ema9) indData.ema9 = calcEMA(closes, 9);
-    if (activeInds.ema21) indData.ema21 = calcEMA(closes, 21);
-    if (activeInds.ema50) indData.ema50 = calcEMA(closes, 50);
-    if (activeInds.ema200) indData.ema200 = calcEMA(closes, 200);
-    if (activeInds.sma20) indData.sma20 = calcSMA(closes, 20);
-    if (activeInds.bb) indData.bb = calcBB(closes, 20, 2);
-    if (activeInds.ichimoku && !isDerivedNonTime) indData.ichimoku = calcIchimoku(highs, lows, closes);
+    if (!isDerivedNonTime) {
+      for (const def of IND_DEFS) {
+        if (def.pane || !activeInds[def.key]) continue;
+        const pm = indParams[def.key] || def.params || {};
+        switch (def.kind) {
+          case "ma": {
+            const period = Math.max(1, Math.round(pm.period || 9));
+            const series = def.ma === "sma" ? calcSMA(closes, period) : def.ma === "wma" ? calcWMA(closes, period) : calcEMA(closes, period);
+            indData[def.key] = { kind: "ma", def, series };
+            break;
+          }
+          case "bb": indData[def.key] = { kind: "bb", def, bb: calcBB(closes, Math.max(2, Math.round(pm.period || 20)), Number(pm.mult) || 2) }; break;
+          case "ichimoku": {
+            const ich = calcIchimoku(highs, lows, closes, Math.max(1, Math.round(pm.tenkan || 9)), Math.max(1, Math.round(pm.kijun || 26)), Math.max(1, Math.round(pm.senkouB || 52)), Math.max(1, Math.round(pm.disp || 26)));
+            ich.show = pm;
+            indData[def.key] = { kind: "ichimoku", def, ich };
+            break;
+          }
+          case "supertrend": indData[def.key] = { kind: "supertrend", def, st: calcSupertrend(candles, pm.period, pm.mult) }; break;
+          case "vwap": indData[def.key] = { kind: "line", def, series: calcVWAP(candles) }; break;
+          case "psar": indData[def.key] = { kind: "psar", def, series: calcPSAR(candles, pm.step, pm.max) }; break;
+          case "donchian": indData[def.key] = { kind: "donchian", def, dn: calcDonchian(candles, pm.period) }; break;
+          case "keltner": indData[def.key] = { kind: "keltner", def, kc: calcKeltner(candles, pm.period, Number(pm.mult) || 2, pm.atrPeriod) }; break;
+          case "pivots": indData[def.key] = { kind: "pivots", def, pv: calcPivots(candles) }; break;
+          case "vol": indData[def.key] = { kind: "vol", def }; break;
+        }
+      }
+    }
 
     // Derived series for special chart types (Heikin Ashi, Renko, Line break, Kagi, PnF, Range)
     const derived = getChartDerived(chartType);
@@ -6048,9 +7213,21 @@
         if (c[3] < pMin) pMin = c[3];
         if (c[2] > pMax) pMax = c[2];
         if (c[5] > vMax) vMax = c[5];
-        if (indData.bb) {
-          if (indData.bb.upper[i] !== null && indData.bb.upper[i] > pMax) pMax = indData.bb.upper[i];
-          if (indData.bb.lower[i] !== null && indData.bb.lower[i] < pMin) pMin = indData.bb.lower[i];
+      }
+      // v13: overlay indicators extend the visible price range (bands, channels, MAs, SAR, VWAP)
+      {
+        const considerV = v => { if (v !== null && v !== undefined && isFinite(v)) { if (v < pMin) pMin = v; if (v > pMax) pMax = v; } };
+        for (const key of Object.keys(indData)) {
+          const od = indData[key];
+          if (od.kind === "ma" || od.kind === "line" || od.kind === "psar") { for (let i = startIdx; i <= rawLast; i++) considerV(od.series[i]); }
+          else if (od.kind === "supertrend") { for (let i = startIdx; i <= rawLast; i++) considerV(od.st.line[i]); }
+          else if (od.kind === "bb") { for (let i = startIdx; i <= rawLast; i++) { considerV(od.bb.upper[i]); considerV(od.bb.lower[i]); } }
+          else if (od.kind === "donchian") { for (let i = startIdx; i <= rawLast; i++) { considerV(od.dn.upper[i]); considerV(od.dn.lower[i]); } }
+          else if (od.kind === "keltner") { for (let i = startIdx; i <= rawLast; i++) { considerV(od.kc.upper[i]); considerV(od.kc.lower[i]); } }
+          else if (od.kind === "pivots" && od.pv) {
+            const span0 = Math.max(1e-12, pMax - pMin);
+            for (const lv of od.pv) { if (lv.v >= pMin - span0 * 0.5 && lv.v <= pMax + span0 * 0.5) considerV(lv.v); }
+          }
         }
       }
       if (derived && derived.kind === "candles" && derived.arr) {
@@ -6072,7 +7249,7 @@
       // Ichimoku: visible lines + cloud (including displaced future cloud) extend the range softly,
       // capped at half the candle span per side so candles never get squished into a thin strip.
       if (indData.ichimoku) {
-        const ich = indData.ichimoku;
+        const ich = indData.ichimoku.ich;
         const visEnd = Math.min(n - 1 + ich.disp, startIdx + vis - 1);
         let eMin = Infinity, eMax = -Infinity;
         const consider = v => { if (v !== null && v !== undefined && isFinite(v)) { if (v < eMin) eMin = v; if (v > eMax) eMax = v; } };
@@ -6218,32 +7395,34 @@
     ctx.rect(0, mainPlotTop, W, mainPlotBottom - mainPlotTop);
     ctx.clip();
 
-    // Bollinger Bands
-    if (!isDerivedNonTime && indData.bb) {
-      ctx.save();
-      ctx.beginPath();
-      let started = false;
-      for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
-        if (indData.bb.upper[i] === null) continue;
-        const x = idxToX(i), y = priceToY(indData.bb.upper[i]);
-        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    // v13: band fills behind candles (Bollinger / Donchian / Keltner) + Ichimoku Kumo cloud
+    if (!isDerivedNonTime) {
+      for (const key of Object.keys(indData)) {
+        const od = indData[key];
+        if (od.kind === "bb" || od.kind === "donchian" || od.kind === "keltner") {
+          const up = od.kind === "bb" ? od.bb.upper : od.kind === "donchian" ? od.dn.upper : od.kc.upper;
+          const lo = od.kind === "bb" ? od.bb.lower : od.kind === "donchian" ? od.dn.lower : od.kc.lower;
+          const fillStyle = od.kind === "bb" ? "rgba(92, 107, 192, 0.12)" : od.kind === "donchian" ? "rgba(41, 182, 246, 0.07)" : "rgba(171, 71, 188, 0.08)";
+          ctx.save();
+          ctx.beginPath();
+          let started = false;
+          const limE = Math.min(endIdx, n - 1);
+          for (let i = startIdx; i <= limE; i++) {
+            if (up[i] === null || up[i] === undefined) continue;
+            const x = idxToX(i), y = priceToY(up[i]);
+            if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+          }
+          for (let i = limE; i >= startIdx; i--) {
+            if (lo[i] === null || lo[i] === undefined) continue;
+            ctx.lineTo(idxToX(i), priceToY(lo[i]));
+          }
+          if (started) { ctx.closePath(); ctx.fillStyle = fillStyle; ctx.fill(); }
+          ctx.restore();
+        } else if (od.kind === "ichimoku") {
+          const sh = od.ich.show || {};
+          if (sh.showSpanA !== false && sh.showSpanB !== false) paintIchimokuCloud(od.ich, startIdx, startIdx + vis - 1, n, idxToX, priceToY);
+        }
       }
-      for (let i = Math.min(endIdx, n - 1); i >= startIdx; i--) {
-        if (indData.bb.lower[i] === null) continue;
-        ctx.lineTo(idxToX(i), priceToY(indData.bb.lower[i]));
-      }
-      ctx.closePath();
-      ctx.fillStyle = "rgba(92, 107, 192, 0.12)";
-      ctx.fill();
-      drawLineSeries(indData.bb.upper, "#5c6bc0", 1, startIdx, endIdx, idxToX, priceToY);
-      drawLineSeries(indData.bb.mid, "#7986cb", 1, startIdx, endIdx, idxToX, priceToY);
-      drawLineSeries(indData.bb.lower, "#5c6bc0", 1, startIdx, endIdx, idxToX, priceToY);
-      ctx.restore();
-    }
-
-    // Ichimoku Kumo cloud (behind candles): green when Senkou A >= Senkou B, red otherwise
-    if (!isDerivedNonTime && indData.ichimoku) {
-      paintIchimokuCloud(indData.ichimoku, startIdx, startIdx + vis - 1, n, idxToX, priceToY);
     }
 
     // Main Price Series (all 21 TradingView chart types)
@@ -6252,18 +7431,37 @@
       plotW, step, slotStep, theme, uiAccent, derived, baselineVal, slotStart, slotEnd, slotX, vMax
     });
 
-    // Moving averages
+    // v13: overlay indicators drawn on top of the series
     if (!isDerivedNonTime) {
-      for (const def of OVERLAY_DEFS) {
-        if (["ema9","ema21","ema50","ema200","sma20"].includes(def.key) && indData[def.key]) {
-          drawLineSeries(indData[def.key], def.color, 1.4, startIdx, endIdx, idxToX, priceToY);
+      for (const def of IND_DEFS) {
+        const od = indData[def.key];
+        if (!od) continue;
+        if (od.kind === "ma") {
+          drawLineSeries(od.series, def.color, 1.4, startIdx, endIdx, idxToX, priceToY);
+        } else if (od.kind === "bb") {
+          drawLineSeries(od.bb.upper, "#5c6bc0", 1, startIdx, endIdx, idxToX, priceToY);
+          drawLineSeries(od.bb.mid, "#7986cb", 1, startIdx, endIdx, idxToX, priceToY);
+          drawLineSeries(od.bb.lower, "#5c6bc0", 1, startIdx, endIdx, idxToX, priceToY);
+        } else if (od.kind === "ichimoku") {
+          paintIchimokuLines(od.ich, startIdx, Math.min(endIdx, n - 1), startIdx + vis - 1, n, idxToX, priceToY);
+        } else if (od.kind === "supertrend") {
+          paintSupertrend(od.st, def.color, startIdx, Math.min(endIdx, n - 1), idxToX, priceToY, theme);
+        } else if (od.kind === "line") {
+          drawLineSeries(od.series, def.color, 1.4, startIdx, endIdx, idxToX, priceToY);
+        } else if (od.kind === "psar") {
+          paintPSAR(od.series, def.color, startIdx, Math.min(endIdx, n - 1), idxToX, priceToY);
+        } else if (od.kind === "donchian") {
+          drawLineSeries(od.dn.upper, def.color, 1.1, startIdx, endIdx, idxToX, priceToY);
+          drawLineSeries(od.dn.mid, rgbaFromHex(def.color, 0.6), 1, startIdx, endIdx, idxToX, priceToY);
+          drawLineSeries(od.dn.lower, def.color, 1.1, startIdx, endIdx, idxToX, priceToY);
+        } else if (od.kind === "keltner") {
+          drawLineSeries(od.kc.upper, def.color, 1.1, startIdx, endIdx, idxToX, priceToY);
+          drawLineSeries(od.kc.mid, rgbaFromHex(def.color, 0.7), 1, startIdx, endIdx, idxToX, priceToY);
+          drawLineSeries(od.kc.lower, def.color, 1.1, startIdx, endIdx, idxToX, priceToY);
+        } else if (od.kind === "pivots" && od.pv) {
+          paintPivots(od.pv, def.color, plotW, priceToY, mainPlotTop, mainPlotBottom);
         }
       }
-    }
-
-    // Ichimoku lines: Tenkan, Kijun, displaced Senkou A/B (+26) and Chikou (−26)
-    if (!isDerivedNonTime && indData.ichimoku) {
-      paintIchimokuLines(indData.ichimoku, startIdx, Math.min(endIdx, n - 1), startIdx + vis - 1, n, idxToX, priceToY);
     }
 
     // User drawings (13 TradingView-style tools) + active draft preview
@@ -6303,80 +7501,30 @@
       ctx.fillText(fmtPrice(last[4]), plotW + axisRight / 2, clampedY - 5.2);
       ctx.globalAlpha = 0.82;
       ctx.font = "600 8px " + MONO_FONT;
-      const closeAt = last[0] + tfMs();
-      ctx.fillText(fmtCountdown(closeAt - Date.now()), plotW + axisRight / 2, clampedY + 5.6);
+      if (replay.active) {
+        ctx.fillText("REPLAY", plotW + axisRight / 2, clampedY + 5.6);
+      } else {
+        const closeAt = last[0] + tfMs();
+        ctx.fillText(fmtCountdown(closeAt - Date.now()), plotW + axisRight / 2, clampedY + 5.6);
+      }
       ctx.restore();
     }
 
-    // Sub-panes (RSI / MACD)
+    // Sub-panes (v13: catalog oscillators with live parameter-driven recalculation)
     let curY = mainH;
-    for (const pKey of activePanes) {
+    for (const pdef of activePanes) {
       ctx.strokeStyle = theme.grid;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, curY + 0.5);
       ctx.lineTo(W, curY + 0.5);
       ctx.stroke();
-
       const pTop = curY + 18;
       const pBot = curY + paneH - 8;
-
-      if (pKey === "rsi") {
-        const rsi = calcRSI(closes, 14);
-        const yMap = v => pTop + (100 - v) / 100 * (pBot - pTop);
-        // 70 / 30 band
-        ctx.fillStyle = "rgba(186, 104, 200, 0.08)";
-        ctx.fillRect(0, yMap(70), plotW, yMap(30) - yMap(70));
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = rgbaFromHex(theme.axis, 0.38);
-        [70, 30].forEach(lvl => {
-          ctx.beginPath(); ctx.moveTo(0, yMap(lvl)); ctx.lineTo(plotW, yMap(lvl)); ctx.stroke();
-        });
-        ctx.setLineDash([]);
-        drawLineSeries(rsi, "#ba68c8", 1.5, startIdx, endIdx, idxToX, yMap);
-        const lastRsi = rsi[n - 1];
-        ctx.fillStyle = "#ba68c8";
-        ctx.font = "600 9.5px " + MONO_FONT;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillText(`RSI(14) ${lastRsi !== null ? lastRsi.toFixed(1) : "—"}`, 8, curY + 4);
-        ctx.fillStyle = theme.axis;
-        ctx.font = "500 9.5px " + MONO_FONT;
-        ctx.textBaseline = "middle";
-        ctx.fillText("70", plotW + 4.5, yMap(70));
-        ctx.fillText("30", plotW + 4.5, yMap(30));
-      } else if (pKey === "macd") {
-        const m = calcMACD(closes, 12, 26, 9);
-        let mn = Infinity, mx = -Infinity;
-        for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
-          [m.macdLine[i], m.sigLine[i], m.hist[i]].forEach(v => {
-            if (v !== null) { if (v < mn) mn = v; if (v > mx) mx = v; }
-          });
-        }
-        if (!isFinite(mn) || mn === mx) { mn = -1; mx = 1; }
-        const mp = (mx - mn) * 0.1;
-        mn -= mp; mx += mp;
-        const yMap = v => pTop + (mx - v) / (mx - mn) * (pBot - pTop);
-        const y0 = yMap(0);
-        const bw = Math.max(1, step * 0.55);
-        for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
-          const hv = m.hist[i];
-          if (hv === null) continue;
-          const x = idxToX(i);
-          ctx.fillStyle = hv >= 0 ? rgbaFromHex(theme.bull, 0.65) : rgbaFromHex(theme.bear, 0.65);
-          const yv = yMap(hv);
-          ctx.fillRect(x - bw / 2, Math.min(y0, yv), bw, Math.max(1, Math.abs(yv - y0)));
-        }
-        drawLineSeries(m.macdLine, "#29b6f6", 1.3, startIdx, endIdx, idxToX, yMap);
-        drawLineSeries(m.sigLine, "#ff9800", 1.3, startIdx, endIdx, idxToX, yMap);
-        const lm = m.macdLine[n - 1], ls = m.sigLine[n - 1];
-        ctx.fillStyle = "#29b6f6";
-        ctx.font = "600 9.5px " + MONO_FONT;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillText(`MACD ${lm !== null ? lm.toFixed(2) : "—"} / ${ls !== null ? ls.toFixed(2) : "—"}`, 8, curY + 4);
-      }
-
+      drawPaneIndicator(pdef, curY, pTop, pBot, {
+        closes, highs, lows, opens: candles.map(c => c[1]), vols: candles.map(c => c[5]), candles,
+        startIdx, endIdx, n, lastVis: Math.min(endIdx, n - 1), idxToX, plotW, step, theme, monoFont: MONO_FONT
+      });
       curY += paneH;
     }
 
@@ -6387,6 +7535,82 @@
     ctx.moveTo(0, H - timeH + 0.5);
     ctx.lineTo(W, H - timeH + 0.5);
     ctx.stroke();
+
+    // v13: pre-placement dashed crosshair cursor (while a drawing tool is armed)
+    if (drawTool !== "none" && drawCross && drawCross.x >= 0 && drawCross.x <= plotW && drawCross.y >= 0 && drawCross.y <= H - timeH) {
+      const kx = clamp(drawCross.x, 0, plotW), ky = clamp(drawCross.y, 0, H - timeH);
+      ctx.save();
+      ctx.strokeStyle = crossColor;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(kx, 0); ctx.lineTo(kx, H - timeH);
+      ctx.moveTo(0, ky); ctx.lineTo(plotW, ky);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // center dot
+      ctx.beginPath(); ctx.arc(kx, ky, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = crossColor; ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1; ctx.stroke();
+      // Y-axis live price badge
+      const kyIn = clamp(ky, mainPlotTop, mainPlotBottom);
+      const cpv = yToPrice(kyIn);
+      rrPath(ctx, plotW + 2, kyIn - 9, axisRight - 4, 18, 4.5);
+      ctx.fillStyle = crossPillBg; ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 9.5px " + MONO_FONT;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(fmtPrice(cpv), plotW + axisRight / 2, kyIn + 0.5);
+      // X-axis timestamp pill
+      const kts = geom.tOfX(kx);
+      const klab = fmtReplayDate(kts);
+      ctx.font = "700 10px " + MONO_FONT;
+      const kw = ctx.measureText(klab).width + 16;
+      const kbx = clamp(kx - kw / 2, 2, Math.max(2, plotW - kw - 2));
+      rrPath(ctx, kbx, H - timeH + 2, kw, 19, 5);
+      ctx.fillStyle = crossPillBg; ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(klab, kbx + kw / 2, H - timeH + 11.5);
+      ctx.restore();
+    }
+
+    // v13: Bar Replay — blue vertical cut line with scissors & "Re: date" badge
+    if (replay.active && replay.full && replay.cutIdx >= 0) {
+      const ridx = (replay.selectMode && replay.hoverIdx !== null && replay.hoverIdx !== undefined) ? replay.hoverIdx : replay.cutIdx;
+      if (ridx >= 0 && ridx < n) {
+        const rx = idxToX(ridx);
+        if (rx >= -2 && rx <= plotW + 2) {
+          const x = clamp(rx, 1, plotW - 1);
+          ctx.save();
+          ctx.strokeStyle = "#2962ff";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - timeH); ctx.stroke();
+          const sy = mainPlotTop + (mainPlotBottom - mainPlotTop) * 0.52;
+          ctx.beginPath(); ctx.arc(x, sy, 15, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(12, 14, 20, 0.84)"; ctx.fill();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.16)"; ctx.lineWidth = 1; ctx.stroke();
+          drawScissors(x, sy, "#ffffff");
+          const rlab = "Re: " + fmtReplayDate(replay.full[ridx][0]);
+          ctx.font = "700 10px " + MONO_FONT;
+          const rw = ctx.measureText(rlab).width + 14;
+          const rbx = clamp(x - rw / 2, 2, Math.max(2, plotW - rw - 2));
+          // keep the badge visible above the floating replay / trading bars
+          let rby = H - timeH + 2;
+          const ruiEl = document.getElementById("replayUi");
+          if (ruiEl && ruiEl.classList.contains("on")) {
+            const cr = canvas.getBoundingClientRect(), rr = ruiEl.getBoundingClientRect();
+            const topY = rr.top - cr.top;
+            if (topY > mainPlotTop + 40 && topY - 22 < rby) rby = topY - 22;
+          }
+          rrPath(ctx, rbx, rby, rw, 19, 5);
+          ctx.fillStyle = "#2962ff"; ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(rlab, rbx + rw / 2, rby + 9.5);
+          ctx.restore();
+        }
+      }
+    }
 
     // Crosshair
     if (crosshair) {
@@ -6463,22 +7687,21 @@
 
   function paintIchimokuLines(ich, startIdx, lastBar, plotEndIdx, n, idxToX, priceToY) {
     const disp = ich.disp;
-    // Tenkan-sen (cyan) & Kijun-sen (orange) on current bars
-    drawLineSeries(ich.tenkan, "#38BDF8", 1.15, startIdx, lastBar, idxToX, priceToY);
-    drawLineSeries(ich.kijun, "#F97316", 1.15, startIdx, lastBar, idxToX, priceToY);
-    // Senkou Span A/B plotted +26 bars forward into the future space (up to the right plot edge)
-    const len = n + disp;
-    const spanA = new Array(len).fill(null);
-    const spanB = new Array(len).fill(null);
-    for (let k = 0; k < n; k++) {
-      if (ich.spanA[k] !== null && ich.spanA[k] !== undefined) spanA[k + disp] = ich.spanA[k];
-      if (ich.spanB[k] !== null && ich.spanB[k] !== undefined) spanB[k + disp] = ich.spanB[k];
-    }
+    const sh = ich.show || {};
+    if (sh.showTenkan !== false) drawLineSeries(ich.tenkan, sh.colorTenkan || "#38BDF8", 1.15, startIdx, lastBar, idxToX, priceToY);
+    if (sh.showKijun !== false) drawLineSeries(ich.kijun, sh.colorKijun || "#F97316", 1.15, startIdx, lastBar, idxToX, priceToY);
     const spanEnd = Math.min(n - 1 + disp, plotEndIdx);
-    drawLineSeries(spanA, "rgba(38, 166, 154, 0.88)", 1.05, startIdx, spanEnd, idxToX, priceToY);
-    drawLineSeries(spanB, "rgba(239, 83, 80, 0.88)", 1.05, startIdx, spanEnd, idxToX, priceToY);
-    // Chikou Span plotted −26 bars back (muted purple)
-    drawLineSeries(ich.chikou, "#A78BFA", 1.05, startIdx, lastBar, idxToX, priceToY);
+    if (sh.showSpanA !== false) {
+      const spanA = new Array(n + disp).fill(null);
+      for (let k = 0; k < n; k++) if (ich.spanA[k] !== null && ich.spanA[k] !== undefined) spanA[k + disp] = ich.spanA[k];
+      drawLineSeries(spanA, sh.colorSpanA || "rgba(38, 166, 154, 0.88)", 1.05, startIdx, spanEnd, idxToX, priceToY);
+    }
+    if (sh.showSpanB !== false) {
+      const spanB = new Array(n + disp).fill(null);
+      for (let k = 0; k < n; k++) if (ich.spanB[k] !== null && ich.spanB[k] !== undefined) spanB[k + disp] = ich.spanB[k];
+      drawLineSeries(spanB, sh.colorSpanB || "rgba(239, 83, 80, 0.88)", 1.05, startIdx, spanEnd, idxToX, priceToY);
+    }
+    if (sh.showChikou !== false) drawLineSeries(ich.chikou, sh.colorChikou || "#A78BFA", 1.05, startIdx, lastBar, idxToX, priceToY);
   }
 
   function drawLineSeries(arr, color, width, startIdx, endIdx, idxToX, yFn) {
@@ -6495,6 +7718,277 @@
     }
     ctx.stroke();
     ctx.restore();
+  }
+
+
+  // ---------- v13: overlay painters & generic oscillator pane renderer ----------
+  function fmtOscVal(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "—";
+    const a = Math.abs(v);
+    if (a >= 1e9) return (v / 1e9).toFixed(2) + "B";
+    if (a >= 1e6) return (v / 1e6).toFixed(2) + "M";
+    if (a >= 1e4) return (v / 1e3).toFixed(1) + "K";
+    if (a >= 100) return v.toFixed(1);
+    if (a >= 1) return v.toFixed(2);
+    return v.toFixed(4);
+  }
+  function paintPSAR(series, color, startIdx, endIdx, idxToX, priceToY) {
+    if (!series) return;
+    ctx.save();
+    ctx.fillStyle = color;
+    for (let i = Math.max(0, startIdx); i <= Math.min(endIdx, series.length - 1); i++) {
+      const v = series[i];
+      if (v === null || v === undefined || !isFinite(v)) continue;
+      ctx.beginPath(); ctx.arc(idxToX(i), priceToY(v), 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function paintSupertrend(st, color, startIdx, endIdx, idxToX, priceToY, theme) {
+    if (!st || !st.line) return;
+    ctx.save();
+    ctx.lineWidth = 1.7;
+    let prev = null;
+    for (let i = Math.max(0, startIdx); i <= Math.min(endIdx, st.line.length - 1); i++) {
+      const v = st.line[i];
+      if (v === null || v === undefined || !isFinite(v)) { prev = null; continue; }
+      const cur = { x: idxToX(i), y: priceToY(v), dir: st.dir[i] };
+      if (prev && prev.dir === cur.dir) {
+        ctx.strokeStyle = cur.dir === 1 ? ((theme && theme.bull) || color) : ((theme && theme.bear) || "#ef5350");
+        ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+      }
+      prev = cur;
+    }
+    ctx.restore();
+  }
+  function paintPivots(pv, color, plotW, priceToY, top, bot) {
+    if (!pv) return;
+    ctx.save();
+    ctx.font = "600 9px " + FONT_MONO;
+    ctx.textBaseline = "middle";
+    for (const lv of pv) {
+      const y = priceToY(lv.v);
+      if (y < top || y > bot) continue;
+      ctx.strokeStyle = rgbaFromHex(color, lv.k === "P" ? 0.8 : 0.42);
+      ctx.lineWidth = lv.k === "P" ? 1.2 : 1;
+      ctx.setLineDash(lv.k === "P" ? [] : [4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = lv.k === "P" ? color : rgbaFromHex(color, 0.8);
+      ctx.textAlign = "left";
+      ctx.fillText(lv.k + " " + fmtPrice(lv.v), 6, y - 6);
+    }
+    ctx.restore();
+  }
+  function drawScissors(cx, cy, col) {
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(cx - 5, cy - 5.5, 3.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx - 5, cy + 5.5, 3.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 2.4, cy - 3.4); ctx.lineTo(cx + 8, cy + 7);
+    ctx.moveTo(cx - 2.4, cy + 3.4); ctx.lineTo(cx + 8, cy - 7);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function fmtReplayDate(ts) {
+    const d = new Date(ts);
+    const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
+    const mo = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
+    const p2 = n => String(n).padStart(2, "0");
+    return `${wd} ${d.getDate()} ${mo} '${String(d.getFullYear()).slice(-2)} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+  function fmtPnl(v) {
+    if (!isFinite(v)) return "—";
+    const a = Math.abs(v);
+    const s = a >= 1 ? a.toFixed(2) : a >= 0.01 ? a.toFixed(4) : a.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+    return (v > 0 ? "+" : v < 0 ? "-" : "") + s;
+  }
+
+  function drawPaneIndicator(def, curY, pTop, pBot, S) {
+    const c = ctx;
+    const closes = S.closes, highs = S.highs, lows = S.lows, n = S.n, startIdx = S.startIdx, endIdx = S.endIdx;
+    const lastVis = clamp(S.lastVis, 0, n - 1);
+    const idxToX = S.idxToX, plotW = S.plotW, theme = S.theme;
+    const pm = indParams[def.key] || def.params || {};
+    const spec = { lines: [], hist: null, levels: [], band: null, fixed: null, includeZero: false, label: "" };
+    const sp = (v, d) => Math.max(1, Math.round(Number(v) || d));
+    switch (def.kind) {
+      case "rsi": {
+        const p = sp(pm.period, 14);
+        const arr = calcRSI(closes, p);
+        spec.lines = [{ arr, color: def.color, width: 1.5 }];
+        spec.fixed = [0, 100]; spec.band = [30, 70]; spec.levels = [70, 30];
+        const lv = arr[lastVis];
+        spec.label = `RSI(${p}) ${lv !== null ? lv.toFixed(1) : "—"}`;
+        break;
+      }
+      case "macd": {
+        const fast = sp(pm.fast, 12), slow = Math.max(fast + 1, sp(pm.slow, 26)), sig = sp(pm.signal, 9);
+        const m = calcMACD(closes, fast, slow, sig);
+        spec.hist = m.hist;
+        spec.lines = [{ arr: m.macdLine, color: "#29b6f6", width: 1.3 }, { arr: m.sigLine, color: "#ff9800", width: 1.3 }];
+        spec.includeZero = true; spec.levels = [0];
+        const lm = m.macdLine[lastVis], ls = m.sigLine[lastVis];
+        spec.label = `MACD(${fast},${slow},${sig}) ${lm !== null ? fmtOscVal(lm) : "—"} / ${ls !== null ? fmtOscVal(ls) : "—"}`;
+        break;
+      }
+      case "stoch": {
+        const kP = sp(pm.k, 14), dP = sp(pm.d, 3), sm = sp(pm.smooth, 3);
+        const st = calcStoch(highs, lows, closes, kP, dP, sm);
+        spec.lines = [{ arr: st.k, color: "#29b6f6", width: 1.4 }, { arr: st.d, color: "#ff9800", width: 1.3 }];
+        spec.fixed = [0, 100]; spec.band = [20, 80]; spec.levels = [80, 20];
+        const lk = st.k[lastVis], ld = st.d[lastVis];
+        spec.label = `Stoch(${kP},${dP},${sm}) K ${lk !== null ? lk.toFixed(1) : "—"} D ${ld !== null ? ld.toFixed(1) : "—"}`;
+        break;
+      }
+      case "stochrsi": {
+        const rsiP = sp(pm.rsiP, 14), stochP = sp(pm.stochP, 14), kP = sp(pm.k, 3), dP = sp(pm.d, 3);
+        const st = calcStochRSI(closes, rsiP, stochP, kP, dP);
+        spec.lines = [{ arr: st.k, color: "#29b6f6", width: 1.4 }, { arr: st.d, color: "#ff9800", width: 1.3 }];
+        spec.fixed = [0, 100]; spec.band = [20, 80]; spec.levels = [80, 20];
+        const lk = st.k[lastVis], ld = st.d[lastVis];
+        spec.label = `StochRSI(${rsiP},${stochP},${kP},${dP}) K ${lk !== null ? lk.toFixed(1) : "—"} D ${ld !== null ? ld.toFixed(1) : "—"}`;
+        break;
+      }
+      case "cci": {
+        const p = sp(pm.period, 20);
+        const arr = calcCCI(S.candles, p);
+        spec.lines = [{ arr, color: def.color, width: 1.4 }];
+        spec.levels = [-100, 0, 100]; spec.includeZero = true;
+        const lv = arr[lastVis];
+        spec.label = `CCI(${p}) ${lv !== null ? lv.toFixed(1) : "—"}`;
+        break;
+      }
+      case "atr": {
+        const p = sp(pm.period, 14);
+        const arr = calcATRSeries(S.candles, p);
+        spec.lines = [{ arr, color: def.color, width: 1.4 }];
+        spec.label = `ATR(${p}) ${arr[lastVis] !== null ? fmtOscVal(arr[lastVis]) : "—"}`;
+        break;
+      }
+      case "adx": {
+        const p = sp(pm.period, 14);
+        const a = calcADX(S.candles, p);
+        spec.lines = [{ arr: a.adx, color: def.color, width: 1.5 }, { arr: a.plusDI, color: theme.bull, width: 1 }, { arr: a.minusDI, color: theme.bear, width: 1 }];
+        spec.levels = [20];
+        spec.label = `ADX(${p}) ${a.adx[lastVis] !== null ? a.adx[lastVis].toFixed(1) : "—"}  +DI ${a.plusDI[lastVis] !== null ? a.plusDI[lastVis].toFixed(1) : "—"}  −DI ${a.minusDI[lastVis] !== null ? a.minusDI[lastVis].toFixed(1) : "—"}`;
+        break;
+      }
+      case "obv": {
+        const arr = calcOBV(S.candles);
+        spec.lines = [{ arr, color: def.color, width: 1.4 }];
+        spec.label = `OBV ${fmtOscVal(arr[lastVis])}`;
+        break;
+      }
+      case "mfi": {
+        const p = sp(pm.period, 14);
+        const arr = calcMFI(S.candles, p);
+        spec.lines = [{ arr, color: def.color, width: 1.4 }];
+        spec.fixed = [0, 100]; spec.band = [20, 80]; spec.levels = [80, 20];
+        spec.label = `MFI(${p}) ${arr[lastVis] !== null ? arr[lastVis].toFixed(1) : "—"}`;
+        break;
+      }
+      case "willr": {
+        const p = sp(pm.period, 14);
+        const arr = calcWillR(highs, lows, closes, p);
+        spec.lines = [{ arr, color: def.color, width: 1.4 }];
+        spec.fixed = [-100, 0]; spec.levels = [-20, -80];
+        spec.label = `W%R(${p}) ${arr[lastVis] !== null ? arr[lastVis].toFixed(1) : "—"}`;
+        break;
+      }
+      case "momentum": {
+        const p = sp(pm.period, 10);
+        const arr = calcMomentum(closes, p);
+        spec.lines = [{ arr, color: def.color, width: 1.4 }];
+        spec.levels = [0]; spec.includeZero = true;
+        spec.label = `MOM(${p}) ${arr[lastVis] !== null ? fmtOscVal(arr[lastVis]) : "—"}`;
+        break;
+      }
+      case "roc": {
+        const p = sp(pm.period, 9);
+        const arr = calcROC(closes, p);
+        spec.lines = [{ arr, color: def.color, width: 1.4 }];
+        spec.levels = [0]; spec.includeZero = true;
+        spec.label = `ROC(${p}) ${arr[lastVis] !== null ? arr[lastVis].toFixed(2) + "%" : "—"}`;
+        break;
+      }
+      case "ao": {
+        const f = sp(pm.fast, 5), sl = Math.max(f + 1, sp(pm.slow, 34));
+        const arr = calcAO(S.candles, f, sl);
+        spec.hist = arr;
+        spec.levels = [0]; spec.includeZero = true;
+        spec.label = `AO(${f},${sl}) ${arr[lastVis] !== null ? fmtOscVal(arr[lastVis]) : "—"}`;
+        break;
+      }
+    }
+    let mn, mx;
+    if (spec.fixed) { mn = spec.fixed[0]; mx = spec.fixed[1]; }
+    else {
+      mn = Infinity; mx = -Infinity;
+      const scan = arr => {
+        if (!arr) return;
+        for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
+          const v = arr[i];
+          if (v !== null && v !== undefined && isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v; }
+        }
+      };
+      for (const ln of spec.lines) scan(ln.arr);
+      scan(spec.hist);
+      if (spec.includeZero) { if (0 < mn) mn = 0; if (0 > mx) mx = 0; }
+      for (const lv of spec.levels) { if (lv < mn) mn = lv; if (lv > mx) mx = lv; }
+      if (!isFinite(mn) || !isFinite(mx)) { mn = -1; mx = 1; }
+      if (mn === mx) { mn -= 1; mx += 1; }
+      const padp = (mx - mn) * 0.08;
+      mn -= padp; mx += padp;
+    }
+    const yMap = v => pTop + (mx - v) / (mx - mn) * (pBot - pTop);
+    if (spec.band) {
+      c.save();
+      c.fillStyle = rgbaFromHex(theme.axis, 0.06);
+      const y1 = yMap(spec.band[1]), y2 = yMap(spec.band[0]);
+      c.fillRect(0, Math.min(y1, y2), plotW, Math.abs(y2 - y1));
+      c.restore();
+    }
+    c.save();
+    c.font = "500 9.5px " + S.monoFont;
+    c.textBaseline = "middle";
+    for (const lv of spec.levels) {
+      if (lv < mn || lv > mx) continue;
+      const y = yMap(lv);
+      c.strokeStyle = rgbaFromHex(theme.axis, 0.34);
+      c.lineWidth = 1;
+      c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(0, y); c.lineTo(plotW, y); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = theme.axis;
+      c.textAlign = "left";
+      c.fillText(String(lv), plotW + 4.5, y);
+    }
+    c.restore();
+    if (spec.hist) {
+      const bw = Math.max(1, S.step * 0.55);
+      const y0 = yMap(clamp(0, mn, mx));
+      c.save();
+      for (let i = startIdx; i <= Math.min(endIdx, n - 1); i++) {
+        const hv = spec.hist[i];
+        if (hv === null || hv === undefined || !isFinite(hv)) continue;
+        const x = idxToX(i);
+        c.fillStyle = hv >= 0 ? rgbaFromHex(theme.bull, 0.62) : rgbaFromHex(theme.bear, 0.62);
+        const yv = yMap(hv);
+        c.fillRect(x - bw / 2, Math.min(y0, yv), bw, Math.max(1, Math.abs(yv - y0)));
+      }
+      c.restore();
+    }
+    for (const ln of spec.lines) drawLineSeries(ln.arr, ln.color, ln.width, startIdx, endIdx, idxToX, yMap);
+    c.save();
+    c.fillStyle = def.color;
+    c.font = "600 9.5px " + S.monoFont;
+    c.textAlign = "left";
+    c.textBaseline = "top";
+    c.fillText(spec.label, 8, curY + 4);
+    c.restore();
   }
 
   function findClosestIdx(ts) {
@@ -6539,6 +8033,7 @@
   }
   function finishTool() {
     drawTool = "none";
+    drawCross = null;
     draft = null;
     drawPointerId = null;
     drawPressStart = null;
@@ -6619,11 +8114,25 @@
       return;
     }
 
+    // v13: Bar Replay — armed select-bar mode cuts the chart at the tapped/dragged candle
+    if (replay.active && replay.selectMode && geom) {
+      const rp = evtPoint(e);
+      if (rp.x >= 0 && rp.x <= geom.plotW) {
+        e.preventDefault();
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        replaySelectPointer = { pointerId: e.pointerId };
+        replay.hoverIdx = clamp(geom.xToIdx(rp.x), 0, replay.full.length - 1);
+        scheduleDraw();
+        return;
+      }
+    }
+
     if (drawTool !== "none") {
       if (drawPointerId !== null) return; // one finger only while drawing
       const pt = evtPoint(e);
       if (!inPlotArea(pt)) return;
       e.preventDefault();
+      drawCross = { x: pt.x, y: pt.y }; // v13: aim the dashed crosshair cursor
       const kind = DRAW_TOOL_KIND[drawTool];
       drawPointerId = e.pointerId;
       try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -6697,6 +8206,22 @@
       else if (canvas.style.cursor) canvas.style.cursor = "";
     }
 
+    // v13: Bar Replay select-bar guide (mouse hover / drag)
+    if (replay.active && replay.selectMode && geom) {
+      if (replaySelectPointer) {
+        if (e.pointerId === replaySelectPointer.pointerId) {
+          replay.hoverIdx = clamp(geom.xToIdx(clamp(x, 0, geom.plotW)), 0, replay.full.length - 1);
+          scheduleDraw();
+        }
+        return;
+      }
+      if (e.pointerType === "mouse" && x >= 0 && x <= geom.plotW) {
+        replay.hoverIdx = clamp(geom.xToIdx(x), 0, replay.full.length - 1);
+        scheduleDraw();
+        return;
+      }
+    }
+
     if (dragDraw) {
       const g2 = geom;
       const pt = { x, y, t: g2.tOfX(x), p: g2.yToPrice(y) };
@@ -6726,12 +8251,14 @@
 
     if (drawTool !== "none") {
       const kind = DRAW_TOOL_KIND[drawTool];
+      const crossPt = { x, y, t: geom.tOfX(x), p: geom.yToPrice(y) };
+      if (inPlotArea(crossPt)) drawCross = { x: x, y: y };
       if (drawPointerId === null) {
         // mouse hover preview between the first and second click
-        if (e.pointerType === "mouse" && draft) {
-          const pt = { x, y, t: geom.tOfX(x), p: geom.yToPrice(y) };
-          if (inPlotArea(pt)) { draft.live = { t: pt.t, p: pt.p }; scheduleDraw(); }
+        if (e.pointerType === "mouse" && draft && inPlotArea(crossPt)) {
+          draft.live = { t: crossPt.t, p: crossPt.p };
         }
+        scheduleDraw();
         return;
       }
       if (e.pointerId !== drawPointerId || !drawPressStart) return;
@@ -6825,6 +8352,17 @@
       return;
     }
 
+    if (replay.active && replay.selectMode && replaySelectPointer && e.pointerId === replaySelectPointer.pointerId) {
+      replaySelectPointer = null;
+      const rg = geom;
+      if (rg && replay.full) {
+        const ridx = clamp(rg.xToIdx(clamp(x, 0, rg.plotW)), 0, replay.full.length - 1);
+        applyReplayCut(ridx);
+        showToast(T(`کندل شروع بازپخش: ${fmtReplayDate(replay.full[replay.cutIdx][0])}`, `Replay start bar: ${fmtReplayDate(replay.full[replay.cutIdx][0])}`));
+      }
+      return;
+    }
+
     if (dragDraw) {
       dragDraw = null;
       saveDrawings();
@@ -6839,6 +8377,7 @@
       const kind = DRAW_TOOL_KIND[drawTool];
       const start = drawPressStart;
       const pt = { x, y, t: g ? g.tOfX(x) : 0, p: g ? g.yToPrice(y) : 0 };
+      drawCross = { x: pt.x, y: pt.y };
       drawPointerId = null;
       drawPressStart = null;
       if (!start || !g) { draft = null; scheduleDraw(); return; }
@@ -6915,6 +8454,7 @@
       showYScaleHint(false);
       return;
     }
+    if (replaySelectPointer && e.pointerId === replaySelectPointer.pointerId) { replaySelectPointer = null; scheduleDraw(); return; }
     if (dragDraw) { dragDraw = null; saveDrawings(); scheduleDraw(); return; }
     if (drawTool !== "none") {
       if (e.pointerId !== drawPointerId) return;
@@ -6938,7 +8478,10 @@
 
   canvas.addEventListener("pointerleave", e => {
     if (axisDrag) return;
-    if (drawTool !== "none") return;
+    if (drawTool !== "none") {
+      if (e && e.pointerType === "mouse") { drawCross = null; scheduleDraw(); }
+      return;
+    }
     if (e && e.pointerType === "mouse") canvas.style.cursor = "";
     if (!dragging) { crosshair = null; scheduleDraw(); }
   });
@@ -6974,12 +8517,13 @@
   }
 
   // Aggregate lower-timeframe klines into UTC-aligned buckets (3h is not a native Binance interval)
-  function aggregateKlines(rows, factor, baseMs) {
+  function aggregateKlines(rows, factor, baseMs, anchorMs) {
     const bucketMs = factor * baseMs;
+    const anchor = anchorMs || 0;
     const out = [];
     let cur = null;
     for (const k of rows) {
-      const b = Math.floor(k[0] / bucketMs) * bucketMs;
+      const b = anchor + Math.floor((k[0] - anchor) / bucketMs) * bucketMs;
       if (!cur || cur.t !== b) {
         cur = { t: b, o: k[1], h: k[2], l: k[3], c: k[4], v: k[5], n: 1, ct: k[6] || 0, tr: k[7] || 0, bv: k[8] || 0 };
         out.push(cur);
@@ -7213,7 +8757,7 @@
   const ADAPTERS = {
     b: {
       maxLimit: 1000,
-      iv: { "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "8h": "8h", "12h": "12h", "1d": "1d", "3d": "3d", "1w": "1w" },
+      iv: { "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "8h": "8h", "12h": "12h", "1d": "1d", "3d": "3d", "1w": "1w", "1M": "1M" },
       klines: async (it, plan, limit) => {
         const r = await apiGet(`/klines?symbol=${encodeURIComponent(it.srcSym)}&interval=${encodeURIComponent(plan.nativeIv)}&limit=${limit}`);
         const data = await r.json();
@@ -7575,6 +9119,35 @@
     }
   };
 
+  // Calendar-month aggregation for custom monthly intervals (2M, 6M, ...) built from daily/monthly candles
+  function aggregateMonths(rows, nMonths, baseMs, baseIsMonth) {
+    const out = [];
+    let cur = null;
+    for (const k of rows) {
+      const d = new Date(k[0]);
+      const mi = d.getUTCFullYear() * 12 + d.getUTCMonth();
+      const bmi = Math.floor(mi / nMonths) * nMonths;
+      const bt = Date.UTC(Math.floor(bmi / 12), bmi % 12, 1);
+      if (!cur || cur.t !== bt) {
+        const partial = baseIsMonth ? (k[0] !== bt) : ((k[0] - bt) > Math.max(baseMs || 60000, 60000) * 1.6);
+        cur = { t: bt, o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] || 0, n: 1, partial: partial, tr: k[7] || 0 };
+        out.push(cur);
+      } else {
+        if (k[2] > cur.h) cur.h = k[2];
+        if (k[3] < cur.l) cur.l = k[3];
+        cur.c = k[4];
+        cur.v += (k[5] || 0);
+        cur.n++;
+        cur.tr += (k[7] || 0);
+      }
+    }
+    while (out.length > 1 && out[0].partial) out.shift();
+    return out.map(x => {
+      const xd = new Date(x.t);
+      return [x.t, x.o, x.h, x.l, x.c, x.v, Date.UTC(xd.getUTCFullYear(), xd.getUTCMonth() + 1, 1), x.tr, 0];
+    });
+  }
+
   // Timeframe fallback chains: when an exchange lacks a native interval, aggregate from the first supported base
   const IV_FALLBACK = {
     "3m": ["1m"],
@@ -7590,24 +9163,36 @@
     "3d": ["1d"],
     "1w": ["1d"]
   };
+  // ---------- v13: generic timeframe planning — native interval if available, else aggregate from the largest supported base ----------
   function planIv(src, tf) {
     const ad = ADAPTERS[src] || ADAPTERS.b;
-    const tfMs = TF_MS[tf] || 3600e3;
-    if (ad.iv && ad.iv[tf]) return { tf, nativeIv: ad.iv[tf], factor: 1, nativeMs: tfMs };
-    const cands = IV_FALLBACK[tf] || ["1h"];
-    for (const baseTf of cands) {
-      if (ad.iv && ad.iv[baseTf]) {
-        const baseMs = TF_MS[baseTf];
-        if (baseMs && tfMs % baseMs === 0) {
-          return { tf, nativeIv: ad.iv[baseTf], factor: tfMs / baseMs, nativeMs: baseMs };
-        }
-      }
+    const ivMap = ad.iv || {};
+    const info = parseTf(tf) || { n: 1, unit: "h", ms: 3600e3 };
+    const tfMs = info.ms;
+    if (ivMap[tf]) return { tf, nativeIv: ivMap[tf], factor: 1, nativeMs: tfMs };
+    // Months: native 1M where the exchange offers it, otherwise calendar-month aggregation
+    if (info.unit === "M") {
+      if (ivMap["1M"]) return { tf, nativeIv: ivMap["1M"], factor: info.n, nativeMs: 30 * 86400e3, monthAgg: info.n, baseIsMonth: true };
+      if (ivMap["1d"]) return { tf, nativeIv: ivMap["1d"], factor: info.n * 30, nativeMs: 86400e3, monthAgg: info.n };
+      if (ivMap["1h"]) return { tf, nativeIv: ivMap["1h"], factor: info.n * 30 * 24, nativeMs: 3600e3, monthAgg: info.n };
+      if (ivMap["1M"]) return { tf, nativeIv: ivMap["1M"], factor: 1, nativeMs: tfMs };
     }
-    if (ad.iv && ad.iv["1h"]) {
-      const baseMs = TF_MS["1h"];
-      return { tf, nativeIv: ad.iv["1h"], factor: Math.max(1, Math.round(tfMs / baseMs)), nativeMs: baseMs };
+    // Pick the largest native base timeframe that evenly divides the requested interval
+    let best = null;
+    for (const baseTf of Object.keys(ivMap)) {
+      const bp = parseTf(baseTf);
+      if (!bp || bp.unit === "M") continue;
+      if (bp.ms >= tfMs || tfMs % bp.ms !== 0) continue;
+      const factor = tfMs / bp.ms;
+      if (factor < 2) continue;
+      if (!best || bp.ms > best.baseMs) best = { baseTf: baseTf, baseMs: bp.ms, factor: factor, nativeIv: ivMap[baseTf] };
     }
-    return { tf, nativeIv: (ad.iv && ad.iv[tf]) || tf, factor: 1, nativeMs: tfMs };
+    if (best) return { tf, nativeIv: best.nativeIv, factor: best.factor, nativeMs: best.baseMs, baseTf: best.baseTf };
+    if (ivMap["1h"]) {
+      const baseMs = 3600e3;
+      return { tf, nativeIv: ivMap["1h"], factor: Math.max(1, Math.round(tfMs / baseMs)), nativeMs: baseMs, baseTf: "1h" };
+    }
+    return { tf, nativeIv: ivMap[tf] || tf, factor: 1, nativeMs: tfMs };
   }
 
   async function fetchSourceKlines(item, plan, wantBars) {
@@ -7664,6 +9249,7 @@
   }
 
   async function loadChart(showSpinner = false) {
+    if (replay.active) return; // v13: Bar Replay freezes live loading
     const reqKey = symbol;
     const reqInterval = interval;
     const wantBars = 260;
@@ -7681,8 +9267,9 @@
       if (barsRes.status !== "fulfilled") throw (barsRes.reason || new Error("no candles"));
       // A newer request may have replaced this one while awaiting
       if (reqKey !== symbol || reqInterval !== interval) return;
+      if (replay.active) return; // v13: replay started while this request was in flight
       let bars = barsRes.value;
-      if (plan.factor > 1) bars = aggregateKlines(bars, plan.factor, plan.nativeMs);
+      if (plan.factor > 1) bars = plan.monthAgg ? aggregateMonths(bars, plan.monthAgg, plan.nativeMs, !!plan.baseIsMonth) : aggregateKlines(bars, plan.factor, plan.nativeMs, plan.nativeMs === 604800e3 ? 345600000 : 0);
       if (bars.length > wantBars) bars = bars.slice(bars.length - wantBars);
       if (!bars.length) throw new Error("no candles");
       candles = bars;
@@ -8193,6 +9780,7 @@
   // v10: switch the main chart directly to a market key (used by quick-switch chips & preview fullscreen)
   function selectMarketKey(s) {
     if (!s) return;
+    if (replay.active) exitReplay();
     if (!watchlist.includes(s)) {
       watchlist.unshift(s);
       wlPersist();
@@ -8908,24 +10496,175 @@
     else showToast(T("ذخیره خودکار ممکن نشد؛ روی تصویر نگه دار", "Auto-save failed; long-press the image"));
   });
 
-  // Indicators UI
-  function indLabel(d) {
-    if (lang === "en" && d.key === "ichimoku") return "Ichimoku (9/26/52)";
-    return d.label;
+  // Indicators UI (v13: expanded catalog + parameter editor modal + heart favorites)
+  const IND_GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  const IND_HEART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C5.6 14.5 2.8 12 2.8 8.7A4.6 4.6 0 0 1 7.4 4c1.7 0 3.3.8 4.6 2.2C13.3 4.8 14.9 4 16.6 4a4.6 4.6 0 0 1 4.6 4.7c0 3.3-2.8 5.8-7.9 10.4L12 20.3z"/></svg>';
+
+  function indDisplayName(def) {
+    const p = indParams[def.key] || def.params || {};
+    switch (def.kind) {
+      case "ma": return `${String(def.ma || "ema").toUpperCase()} ${p.period}`;
+      case "bb": return `BB (${p.period}, ${p.mult})`;
+      case "ichimoku": return lang === "en" ? `Ichimoku (${p.tenkan}/${p.kijun}/${p.senkouB})` : `ایچیموکو (Ichimoku ${p.tenkan}/${p.kijun}/${p.senkouB})`;
+      case "supertrend": return `Supertrend (${p.period}, ${p.mult})`;
+      case "donchian": return `Donchian (${p.period})`;
+      case "keltner": return `Keltner (${p.period}, ${p.mult})`;
+      case "rsi": return `RSI (${p.period})`;
+      case "macd": return `MACD (${p.fast},${p.slow},${p.signal})`;
+      case "stoch": return `Stochastic (${p.k},${p.d},${p.smooth})`;
+      case "stochrsi": return `Stoch RSI (${p.rsiP},${p.stochP},${p.k},${p.d})`;
+      case "cci": return `CCI (${p.period})`;
+      case "atr": return `ATR (${p.period})`;
+      case "adx": return `ADX (${p.period})`;
+      case "mfi": return `MFI (${p.period})`;
+      case "willr": return `Williams %R (${p.period})`;
+      case "momentum": return `Momentum (${p.period})`;
+      case "roc": return `ROC (${p.period})`;
+      case "ao": return `Awesome Oscillator (${p.fast},${p.slow})`;
+      default: return lang === "en" ? def.nameEn : def.nameFa;
+    }
+  }
+  function indRowHTML(def) {
+    const on = !!activeInds[def.key];
+    const fav = indFavs.indexOf(def.key) !== -1;
+    const nm = indDisplayName(def);
+    return `<div class="ind-row${on ? " active" : ""}" data-ind-row="${def.key}">
+      <button class="ind-main" data-ind="${def.key}" type="button" aria-pressed="${on}">
+        <span class="ind-dot" style="background:${def.color};color:${def.color}"></span>
+        <span class="ind-name">${escHtml(nm)}</span>
+      </button>
+      <button class="ind-ic ind-gear" data-ind-settings="${def.key}" type="button" aria-label="${escHtml(T("تنظیمات", "Settings"))}" title="${escHtml(T("تنظیمات پارامترها", "Parameters"))}">${IND_GEAR_SVG}</button>
+      <button class="ind-ic ind-heart${fav ? " on" : ""}" data-ind-fav="${def.key}" type="button" aria-pressed="${fav}" aria-label="${escHtml(T("علاقه‌مندی", "Favorite"))}" title="${escHtml(T("افزودن به دلخواه", "Add to favorites"))}">${IND_HEART_SVG}</button>
+    </div>`;
   }
   function renderIndicatorsUI() {
-    $("indOverlays").innerHTML = OVERLAY_DEFS.map(d => `
-      <button class="ind-card ${activeInds[d.key] ? "active" : ""}" data-ind="${d.key}" type="button">
-        <span>${indLabel(d)}</span>
-        <span class="dot" style="background:${d.color}"></span>
-      </button>
-    `).join("");
-    $("indPanes").innerHTML = PANE_DEFS.map(d => `
-      <button class="ind-card ${activeInds[d.key] ? "active" : ""}" data-ind="${d.key}" type="button">
-        <span>${indLabel(d)}</span>
-        <span class="dot" style="background:${d.color}"></span>
-      </button>
-    `).join("");
+    const filterMatch = d => indFilter === "all" ? true : indFilter === "active" ? !!activeInds[d.key] : indFavs.indexOf(d.key) !== -1;
+    const ov = OVERLAY_DEFS.filter(filterMatch);
+    const pn = PANE_DEFS.filter(filterMatch);
+    const emptyTxt = indFilter === "fav" ? T("هنوز اندیکاتوری را دلخواه نکرده‌ای — روی ♡ بزن", "No favorites yet — tap ♡ on any indicator") : T("موردی نیست", "Nothing here");
+    const elO = $("indOverlays"), elP = $("indPanes");
+    if (elO) elO.innerHTML = ov.length ? ov.map(indRowHTML).join("") : `<div class="ind-empty">${emptyTxt}</div>`;
+    if (elP) elP.innerHTML = pn.length ? pn.map(indRowHTML).join("") : `<div class="ind-empty">${emptyTxt}</div>`;
+    const tO = $("indOverlayTitle"), tP = $("indPaneTitle");
+    if (tO) tO.textContent = T("روی چارت اصلی (Overlay)", "On main chart (overlays)");
+    if (tP) tP.textContent = T("پنل‌های پایین (اسیلاتورها)", "Lower panes (oscillators)");
+    document.querySelectorAll("#indFilter [data-ind-filter]").forEach(b => {
+      const act = b.dataset.indFilter === indFilter;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", String(act));
+      b.textContent = b.dataset.indFilter === "all" ? T("همه", "All") : b.dataset.indFilter === "active" ? T("فعال", "Active") : T("دلخواه", "Favorites");
+    });
+  }
+
+  // ---- v13 indicator parameter editor modal ----
+  let indParamKey = null;
+  function buildIndEditor(key) {
+    const def = IND_BY_KEY[key];
+    const p = indParams[key] || {};
+    const en = lang === "en";
+    if (!def) return "";
+    if (def.kind === "ichimoku") {
+      const rows = [
+        { toggle: "showTenkan", color: "colorTenkan", num: "tenkan", fa: "تنکان‌سن (9)", en: "Tenkan-sen (9)", min: 1, max: 200 },
+        { toggle: "showKijun", color: "colorKijun", num: "kijun", fa: "کیجون‌سن (26)", en: "Kijun-sen (26)", min: 1, max: 300 },
+        { toggle: "showSpanB", color: "colorSpanB", num: "senkouB", fa: "سنکو اسپن B (52)", en: "Senkou Span B (52)", min: 1, max: 400 },
+        { toggle: "showSpanA", color: "colorSpanA", fa: "سنکو اسپن A", en: "Senkou Span A" },
+        { toggle: "showChikou", color: "colorChikou", fa: "چیکو اسپن", en: "Chikou Span" }
+      ];
+      return rows.map(r => `<div class="ipm-row">
+          <button class="ipm-ck${p[r.toggle] ? " on" : ""}" data-ipm-toggle="${r.toggle}" role="switch" aria-checked="${!!p[r.toggle]}" type="button" aria-label="${escHtml(en ? r.en : r.fa)}"><span></span></button>
+          <span class="ipm-name">${en ? r.en : r.fa}</span>
+          ${r.num ? `<input class="ipm-num" type="number" data-ipm-num="${r.num}" min="${r.min}" max="${r.max}" step="1" value="${p[r.num]}" aria-label="${escHtml(en ? r.en : r.fa)}">` : ""}
+          <input class="ipm-color" type="color" data-ipm-color="${r.color}" value="${p[r.color]}" aria-label="color">
+        </div>`).join("") +
+        `<div class="ipm-row"><span class="ipm-name">${T("جابه‌جایی (Displacement)", "Displacement")}</span><input class="ipm-num" type="number" data-ipm-num="disp" min="1" max="200" step="1" value="${p.disp}"></div>`;
+    }
+    const fields = def.fields || [];
+    if (!fields.length) return `<div class="ipm-empty">${T("این اندیکاتور پارامتر قابل تنظیم ندارد.", "This indicator has no adjustable parameters.")}</div>`;
+    return fields.map(f => `<div class="ipm-row">
+        <span class="ipm-name">${en ? f.en : f.fa}</span>
+        <input class="ipm-num" type="number" data-ipm-num="${f.id}" min="${f.min}" max="${f.max}" step="${f.step || 1}" value="${p[f.id]}">
+      </div>`).join("");
+  }
+  function renderIndParamEditor() {
+    if (!indParamKey || !IND_BY_KEY[indParamKey]) return;
+    const def = IND_BY_KEY[indParamKey];
+    const dot = $("ipmDot");
+    if (dot) { dot.style.background = def.color; dot.style.color = def.color; }
+    const title = $("ipmTitle");
+    if (title) title.textContent = indDisplayName(def);
+    const body = $("ipmBody");
+    if (body) body.innerHTML = buildIndEditor(indParamKey);
+    const rb = $("ipmReset"); if (rb) rb.textContent = T("بازنشانی", "Reset");
+    const dn = $("ipmDone"); if (dn) dn.textContent = T("تمام", "Done");
+  }
+  function openIndParamModal(key) {
+    if (!IND_BY_KEY[key]) return;
+    indParamKey = key;
+    renderIndParamEditor();
+    const wrapEl = $("indParamModal");
+    if (wrapEl) { wrapEl.classList.add("open"); wrapEl.setAttribute("aria-hidden", "false"); }
+  }
+  function closeIndParamModal() {
+    indParamKey = null;
+    const wrapEl = $("indParamModal");
+    if (wrapEl) { wrapEl.classList.remove("open"); wrapEl.setAttribute("aria-hidden", "true"); }
+  }
+  function bindIndParamModal() {
+    const wrapEl = $("indParamModal");
+    if (!wrapEl) return;
+    wrapEl.addEventListener("click", e => {
+      if (e.target === wrapEl) { closeIndParamModal(); return; }
+      if (e.target.closest("#ipmClose") || e.target.closest("#ipmDone")) { closeIndParamModal(); return; }
+      if (e.target.closest("#ipmReset")) {
+        if (!indParamKey) return;
+        indParams[indParamKey] = indDefaultParams(indParamKey);
+        saveIndParams();
+        renderIndParamEditor();
+        renderIndicatorsUI();
+        render();
+        return;
+      }
+      const tg = e.target.closest("[data-ipm-toggle]");
+      if (tg && indParamKey) {
+        const k = tg.dataset.ipmToggle;
+        indParams[indParamKey][k] = !indParams[indParamKey][k];
+        saveIndParams();
+        tg.classList.toggle("on", !!indParams[indParamKey][k]);
+        tg.setAttribute("aria-checked", String(!!indParams[indParamKey][k]));
+        renderIndicatorsUI();
+        render();
+      }
+    });
+    const onParamInput = e => {
+      const t = e.target;
+      if (!indParamKey) return;
+      if (t && t.matches && t.matches("input[data-ipm-num]")) {
+        const k = t.dataset.ipmNum;
+        let v = Number(t.value);
+        if (!isFinite(v) || v <= 0) return;
+        const f = indFieldOf(indParamKey, k);
+        if (f) {
+          const mn = f.min != null ? f.min : 1, mx = f.max != null ? f.max : 100000;
+          if (v < mn) v = mn;
+          if (v > mx) v = mx;
+        }
+        indParams[indParamKey][k] = v;
+        saveIndParams();
+        const title = $("ipmTitle"); if (title) title.textContent = indDisplayName(IND_BY_KEY[indParamKey]);
+        renderIndicatorsUI();
+        render();
+      } else if (t && t.matches && t.matches("input[data-ipm-color]")) {
+        const k = t.dataset.ipmColor;
+        if (/^#[0-9a-f]{6}$/i.test(t.value)) {
+          indParams[indParamKey][k] = t.value;
+          saveIndParams();
+          render();
+        }
+      }
+    };
+    wrapEl.addEventListener("input", onParamInput);
+    wrapEl.addEventListener("change", onParamInput);
   }
 
   function updateDrawUI() {
@@ -8953,6 +10692,10 @@
         }
         $("hudHint").textContent = hint;
         hud.querySelectorAll("[data-draw-color]").forEach(b => b.classList.toggle("active", String(b.dataset.drawColor).toLowerCase() === String(drawColor).toLowerCase()));
+        const cdot = $("hudCrossDot");
+        if (cdot) { cdot.style.background = crossColor; cdot.style.color = crossColor; }
+        const cbtn = $("hudCrossColor");
+        if (cbtn) cbtn.title = T("رنگ نشانگر کراس‌هیر (کلیک = رنگ بعدی)", "Crosshair color (click cycles)");
         const doneBtn = $("hudDoneBtn");
         if (doneBtn) doneBtn.textContent = (drawTool === "path" && draft && draft.points.length >= 2) ? T("اتمام ✓", "Finish ✓") : "✓";
       }
@@ -9087,14 +10830,150 @@
     });
   })();
 
-  // Sheets
-  const TF_LIST = ["1m","5m","15m","30m","1h","2h","3h","4h","8h","1d","1w"];
-  const TF_SUB = { "1m": "دقیقه", "5m": "۵ دقیقه", "15m": "۱۵ دقیقه", "30m": "۳۰ دقیقه", "1h": "۱ ساعته", "2h": "۲ ساعته", "3h": "۳ ساعته (تجمیعی)", "4h": "۴ ساعته", "8h": "۸ ساعته", "1d": "روزانه", "1w": "هفتگی" };
-  const TF_SUB_EN = { "1m": "Minute", "5m": "5 min", "15m": "15 min", "30m": "30 min", "1h": "1 hour", "2h": "2 hours", "3h": "3 hours (agg)", "4h": "4 hours", "8h": "8 hours", "1d": "Daily", "1w": "Weekly" };
+  // ---------- v13: TradingView-style categorized timeframe sheet + custom intervals ----------
+  const CUSTOM_TFS_KEY = "tv_custom_tfs_v1";
+  let customTfs = lsGet(CUSTOM_TFS_KEY, []);
+  if (!Array.isArray(customTfs)) customTfs = [];
+  customTfs = customTfs.filter(t => typeof t === "string" && isValidTf(t)).filter((v, i, a) => a.indexOf(v) === i);
+  const TF_SECTIONS = [
+    { id: "minutes", fa: "دقیقه", en: "MINUTES", units: ["m"], builtin: ["1m", "2m", "3m", "5m", "10m", "15m", "30m", "45m"] },
+    { id: "hours", fa: "ساعت", en: "HOURS", units: ["h"], builtin: ["1h", "2h", "3h", "4h", "6h", "8h", "12h"] },
+    { id: "days", fa: "روز و بالاتر", en: "DAYS", units: ["d", "w", "M"], builtin: ["1d", "1w", "1M"] }
+  ];
+  const TF_RANGES = [
+    { id: "1D", ms: 1 * 86400e3 }, { id: "5D", ms: 5 * 86400e3 }, { id: "1M", ms: 30 * 86400e3 },
+    { id: "3M", ms: 90 * 86400e3 }, { id: "6M", ms: 180 * 86400e3 }, { id: "YTD", ms: null },
+    { id: "1Y", ms: 365 * 86400e3 }, { id: "ALL", ms: null }
+  ];
+  let tfRangeSel = null;
   function renderTfGrid() {
-    const grid = $("tfGrid");
-    if (!grid) return;
-    grid.innerHTML = TF_LIST.map(tf => `<button class="tf-card${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tf}<small>${(lang === "en" ? TF_SUB_EN[tf] : TF_SUB[tf]) || ""}</small></button>`).join("");
+    const rangeBox = $("tfsDateRange");
+    if (rangeBox) {
+      rangeBox.innerHTML = TF_RANGES.map(r => `<button class="tfs-chip${tfRangeSel === r.id ? " active" : ""}" data-tf-range="${r.id}" type="button" role="tab" aria-selected="${tfRangeSel === r.id}">${r.id}</button>`).join("");
+    }
+    const groups = $("tfsGroups");
+    if (groups) {
+      groups.innerHTML = TF_SECTIONS.map(sec => {
+        const custom = customTfs.filter(tf => { const p = parseTf(tf); return p && sec.units.indexOf(p.unit) !== -1; });
+        const chips = sec.builtin.map(tf => `<button class="tfs-chip${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button>`).join("") +
+          custom.map(tf => `<span class="tfs-chip-wrap"><button class="tfs-chip custom${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button><button class="tfs-chip-del" data-del-custom="${tf}" type="button" aria-label="${T("حذف تایم‌فریم", "Remove interval")}">✕</button></span>`).join("");
+        return `<div class="tfs-group">
+          <div class="tfs-sec-label">${lang === "en" ? sec.en : sec.fa}</div>
+          <div class="tfs-scroll" role="group" aria-label="${lang === "en" ? sec.en : sec.fa}">${chips}</div>
+        </div>`;
+      }).join("");
+    }
+    const addBtn = $("btnAddCustomTf");
+    if (addBtn) addBtn.textContent = T("افزودن تایم‌فریم دلخواه", "Add custom interval");
+  }
+  function applyTfRange(id) {
+    const r = TF_RANGES.find(x => x.id === id);
+    if (!r) return;
+    tfRangeSel = id;
+    const tfm = tfMsOf(interval);
+    let ms = r.ms;
+    if (id === "YTD") {
+      const now = new Date();
+      ms = Math.max(86400e3, now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 1));
+    }
+    let bars;
+    if (id === "ALL") bars = candles.length;
+    else bars = Math.ceil(ms / tfm);
+    const avail = Math.max(1, candles.length);
+    let vis = Math.round(Math.max(15, bars) / (1 - FUTURE_PCT));
+    if (bars > avail) {
+      vis = Math.min(260, Math.max(15, Math.round(avail / (1 - FUTURE_PCT))));
+      showToast(T(`برای این بازه فقط ${avail} کندل در دسترس است — بیشترین حد نمایش داده شد`, `Only ${avail} candles are available for this range — showing the maximum`));
+    }
+    visibleCount = clamp(vis, 15, 260);
+    scrollShift = 0;
+    crosshair = null;
+    renderTfGrid();
+    scheduleDraw();
+  }
+  function deleteCustomTf(tf) {
+    customTfs = customTfs.filter(t => t !== tf);
+    lsSet(CUSTOM_TFS_KEY, customTfs);
+    renderTfGrid();
+    showToast(T(`تایم‌فریم ${tfLabel(tf)} حذف شد`, `Interval ${tfLabel(tf)} removed`));
+  }
+  // ---- custom interval modal ----
+  const CTF_UNITS = [
+    { id: "m", fa: "دقیقه", en: "Minutes" }, { id: "h", fa: "ساعت", en: "Hours" },
+    { id: "d", fa: "روز", en: "Days" }, { id: "w", fa: "هفته", en: "Weeks" }, { id: "M", fa: "ماه", en: "Months" }
+  ];
+  let ctfUnit = "m";
+  function ctfUnitLabel(u) { const x = CTF_UNITS.find(v => v.id === u) || CTF_UNITS[0]; return lang === "en" ? x.en : x.fa; }
+  function renderCtfUnitMenu() {
+    const menu = $("ctfUnitMenu");
+    if (!menu) return;
+    menu.innerHTML = CTF_UNITS.map(u => `<button class="ctf-unit-opt${u.id === ctfUnit ? " active" : ""}" data-ctf-unit="${u.id}" type="button" role="option" aria-selected="${u.id === ctfUnit}">${lang === "en" ? u.en : u.fa}</button>`).join("");
+    const lab = $("ctfUnitLabel"); if (lab) lab.textContent = ctfUnitLabel(ctfUnit);
+    menu.classList.add("hidden");
+    const ub = $("ctfUnitBtn"); if (ub) ub.setAttribute("aria-expanded", "false");
+  }
+  function openCustomTfModal() {
+    const wrapEl = $("customTfModal");
+    if (!wrapEl) return;
+    ctfUnit = "m";
+    const num = $("ctfNum"); if (num) num.value = "1";
+    $("ctfTitle").textContent = T("افزودن تایم‌فریم دلخواه", "Add custom interval");
+    $("ctfReset").textContent = T("بازنشانی", "Reset");
+    $("ctfCancel").textContent = T("لغو", "Cancel");
+    $("ctfAdd").textContent = T("افزودن", "Add");
+    renderCtfUnitMenu();
+    wrapEl.classList.add("open");
+    wrapEl.setAttribute("aria-hidden", "false");
+  }
+  function closeCustomTfModal() {
+    const wrapEl = $("customTfModal");
+    if (!wrapEl) return;
+    wrapEl.classList.remove("open");
+    wrapEl.setAttribute("aria-hidden", "true");
+    const menu = $("ctfUnitMenu"); if (menu) menu.classList.add("hidden");
+    const ub = $("ctfUnitBtn"); if (ub) ub.setAttribute("aria-expanded", "false");
+  }
+  function addCustomTfFromModal() {
+    const num = $("ctfNum");
+    const n = parseInt(num ? num.value : "", 10);
+    if (!isFinite(n) || n < 1) { showToast(T("یک عدد درست وارد کن", "Enter a valid number")); return; }
+    const tf = String(n) + ctfUnit;
+    if (!isValidTf(tf)) {
+      showToast(T("این تایم‌فریم پشتیبانی نمی‌شود (حداکثر ۱۴۴۰ دقیقه، ۱۰۰۰ ساعت، ۱۰۰۰ روز، ۵۲۰ هفته، ۱۲۰ ماه)", "This interval is not supported (max 1440 minutes, 1000 hours, 1000 days, 520 weeks, 120 months)"));
+      return;
+    }
+    if (customTfs.indexOf(tf) === -1) customTfs.push(tf);
+    lsSet(CUSTOM_TFS_KEY, customTfs);
+    closeCustomTfModal();
+    closeSheets();
+    setIntervalVal(tf);
+    showToast(T(`تایم‌فریم ${tfLabel(tf)} اضافه و اعمال شد`, `Interval ${tfLabel(tf)} added and applied`));
+  }
+  function bindCustomTfModal() {
+    const wrapEl = $("customTfModal");
+    if (!wrapEl) return;
+    wrapEl.addEventListener("click", e => {
+      if (e.target === wrapEl) { closeCustomTfModal(); return; }
+      if (e.target.closest("#ctfCancel")) { closeCustomTfModal(); return; }
+      if (e.target.closest("#ctfReset")) {
+        const num = $("ctfNum"); if (num) num.value = "1";
+        ctfUnit = "m"; renderCtfUnitMenu();
+        return;
+      }
+      if (e.target.closest("#ctfAdd")) { addCustomTfFromModal(); return; }
+      if (e.target.closest("#ctfUnitBtn")) {
+        const menu = $("ctfUnitMenu");
+        if (!menu) return;
+        const willOpen = menu.classList.contains("hidden");
+        renderCtfUnitMenu();
+        if (willOpen) { menu.classList.remove("hidden"); const ub = $("ctfUnitBtn"); if (ub) ub.setAttribute("aria-expanded", "true"); }
+        return;
+      }
+      const unitOpt = e.target.closest("[data-ctf-unit]");
+      if (unitOpt) { ctfUnit = unitOpt.dataset.ctfUnit || "m"; renderCtfUnitMenu(); return; }
+    });
+    const num = $("ctfNum");
+    if (num) num.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addCustomTfFromModal(); } });
   }
   function renderChartTypeGrid() {
     const grid = $("ctGrid");
@@ -9119,13 +10998,16 @@
     updateChartChrome();
   }
   function setIntervalVal(tf) {
-    if (TF_LIST.indexOf(tf) === -1) return;
+    if (!isValidTf(tf)) return;
+    if (replay.active) exitReplay();
     interval = tf;
     lsSet("tv_interval", interval);
     $("activeIntervalBadge").textContent = interval;
+    tfRangeSel = null;
     scrollShift = 0;
     manualYScale = null;
     crosshair = null;
+    drawCross = null;
     updateToolbarPills();
     renderTfGrid();
     loadChart(true);
@@ -9206,7 +11088,28 @@
   $("btnOpenStats").addEventListener("click", () => { updateHeader(); openSheet("sheetStats"); });
   $("btnOpenSettings").addEventListener("click", () => { renderSettingsUI(); openSheet("sheetSettings"); });
 
-  $("btnRefresh").addEventListener("click", () => { loadChart(false); loadTickers(); });
+  function renderCrossSwatches() {
+    const box = $("crossSwatches");
+    if (!box) return;
+    box.innerHTML = CROSS_COLORS.map(c => `<button class="cross-sw${c.toLowerCase() === String(crossColor).toLowerCase() ? " active" : ""}" data-cross-color="${c}" type="button" style="background:${c}" aria-label="${c}"></button>`).join("");
+    const dot = $("hudCrossDot");
+    if (dot) { dot.style.background = crossColor; dot.style.color = crossColor; }
+  }
+  function bindCrossColor() {
+    renderCrossSwatches();
+    const box = $("crossSwatches");
+    if (box) box.addEventListener("click", e => {
+      const b = e.target.closest("[data-cross-color]");
+      if (!b) return;
+      crossColor = b.dataset.crossColor;
+      if (CROSS_COLORS.indexOf(crossColor) === -1) crossColor = CROSS_COLORS[0];
+      lsSet("tv_cross_color_v1", crossColor);
+      renderCrossSwatches();
+      scheduleDraw();
+    });
+  }
+
+  $("btnRefresh").addEventListener("click", () => { if (replay.active) exitReplay(); loadChart(false); loadTickers(); });
   $("btnLive").addEventListener("click", () => {
     liveEnabled = !liveEnabled;
     $("btnLive").classList.toggle("active", liveEnabled);
@@ -9269,6 +11172,11 @@
   $("btnTfPill").addEventListener("click", () => { renderTfGrid(); openSheet("sheetTimeframe"); });
   $("btnTypePill").addEventListener("click", () => { renderChartTypeGrid(); openSheet("sheetChartType"); });
   $("sheetTimeframe").addEventListener("click", e => {
+    const delBtn = e.target.closest("[data-del-custom]");
+    if (delBtn) { e.stopPropagation(); deleteCustomTf(delBtn.dataset.delCustom); return; }
+    if (e.target.closest("#btnAddCustomTf")) { openCustomTfModal(); return; }
+    const rangeBtn = e.target.closest("[data-tf-range]");
+    if (rangeBtn) { applyTfRange(rangeBtn.dataset.tfRange); return; }
     const tfBtn = e.target.closest("[data-tf]");
     if (!tfBtn) return;
     closeSheets();
@@ -9340,6 +11248,26 @@
   });
 
   $("sheetIndicators").addEventListener("click", e => {
+    const filterBtn = e.target.closest("[data-ind-filter]");
+    if (filterBtn) { indFilter = filterBtn.dataset.indFilter || "all"; renderIndicatorsUI(); return; }
+    const favBtn = e.target.closest("[data-ind-fav]");
+    if (favBtn) {
+      e.stopPropagation();
+      const key = favBtn.dataset.indFav;
+      if (IND_BY_KEY[key]) {
+        if (indFavs.indexOf(key) !== -1) indFavs = indFavs.filter(k => k !== key);
+        else indFavs.push(key);
+        saveIndFavs();
+        renderIndicatorsUI();
+      }
+      return;
+    }
+    const setBtn = e.target.closest("[data-ind-settings]");
+    if (setBtn) {
+      e.stopPropagation();
+      openIndParamModal(setBtn.dataset.indSettings);
+      return;
+    }
     const card = e.target.closest("[data-ind]");
     if (!card) return;
     const key = card.dataset.ind;
@@ -9427,6 +11355,15 @@
   });
 
   $("drawHud").addEventListener("click", e => {
+    if (e.target.closest("#hudCrossColor")) {
+      const ci = CROSS_COLORS.indexOf(crossColor);
+      crossColor = CROSS_COLORS[(ci + 1) % CROSS_COLORS.length];
+      lsSet("tv_cross_color_v1", crossColor);
+      renderCrossSwatches();
+      updateDrawUI();
+      scheduleDraw();
+      return;
+    }
     const colorBtn = e.target.closest("[data-draw-color]");
     if (colorBtn) {
       drawColor = colorBtn.dataset.drawColor;
@@ -9480,7 +11417,11 @@
   let appView = "home";
   let cpLogoSym = null;
   function tfDisplay(tf) {
-    return /^[0-9]+[hdw]$/i.test(tf) ? String(tf).toUpperCase() : tf;
+    const p = parseTf(tf);
+    if (!p) return tf;
+    if (p.unit === "m") return p.n + "m";
+    if (p.unit === "M") return p.n + "M";
+    return p.n + p.unit.toUpperCase();
   }
   function updateChartChrome() {
     const dsym = dispSym(symbol);
@@ -9508,6 +11449,7 @@
       requestAnimationFrame(() => { resizeCanvas(); });
       scheduleDraw();
     } else {
+      if (replay.active) exitReplay();
       closeSheets();
       closeSymSwitcher();
       if (fullChart) setFullChart(false);
@@ -10175,6 +12117,7 @@
         else if (act === "reset") { visibleCount = 90; scrollShift = 0; manualYScale = null; crosshair = null; scheduleDraw(); showToast(T("نما بازنشانی شد", "View reset")); }
         else if (act === "search") { openSearchSheet(); }
         else if (act === "fullscreen") { setFullChart(true); }
+        else if (act === "replay") { enterReplay(); }
       });
     }
   })();
@@ -10211,6 +12154,11 @@
     renderHomeWatchlist(true);
     updateHeader();
     updateChartChrome();
+    updateDrawUI();
+    updateReplayUI();
+    renderCrossSwatches();
+    if (indParamKey) renderIndParamEditor();
+    if ($("ctfUnitLabel")) { const lab = $("ctfUnitLabel"); if (lab) lab.textContent = ctfUnitLabel(ctfUnit); }
     if (selectedId) { updateInspector(); positionDrawToolbar(); }
     scheduleDraw();
   }
@@ -10227,7 +12175,7 @@
 
   window.addEventListener("resize", () => { if (appView === "chart") resizeCanvas(); });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && liveEnabled) {
+    if (!document.hidden && liveEnabled && !replay.active) {
       loadChart(false);
       loadTickers();
     }
@@ -10236,6 +12184,10 @@
   // Boot
   bindAppearanceControls();
   bindDtbDrag();
+  bindReplayUI();
+  bindIndParamModal();
+  bindCustomTfModal();
+  bindCrossColor();
   renderFolderTabs();
   applyLanguage();
   renderWatchlists();
@@ -10257,7 +12209,7 @@
 
   // Auto-refresh every 8 seconds while visible and live mode is on
   setInterval(() => {
-    if (!document.hidden && liveEnabled) {
+    if (!document.hidden && liveEnabled && !replay.active) {
       loadChart(false);
     }
   }, 8000);
