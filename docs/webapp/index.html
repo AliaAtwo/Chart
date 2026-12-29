@@ -10855,7 +10855,7 @@
     if (groups) {
       groups.innerHTML = TF_SECTIONS.map(sec => {
         const custom = customTfs.filter(tf => { const p = parseTf(tf); return p && sec.units.indexOf(p.unit) !== -1; });
-        const chips = sec.builtin.map(tf => `<button class="tfs-chip${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button>`).join("") +
+        const chips = sec.builtin.filter(tf => customTfs.indexOf(tf) === -1).map(tf => `<button class="tfs-chip${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button>`).join("") +
           custom.map(tf => `<span class="tfs-chip-wrap"><button class="tfs-chip custom${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tfLabel(tf)}</button><button class="tfs-chip-del" data-del-custom="${tf}" type="button" aria-label="${T("حذف تایم‌فریم", "Remove interval")}">✕</button></span>`).join("");
         return `<div class="tfs-group">
           <div class="tfs-sec-label">${lang === "en" ? sec.en : sec.fa}</div>
