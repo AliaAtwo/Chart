@@ -2735,6 +2735,250 @@
   @media (min-width: 720px) {
     .home-top, .home-list { width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; }
   }
+  /* ================= v12: safe-area inset, folders, drag reorder, context menu, drawing toolbar, EN/FA, TV font ================= */
+  :root {
+    --tg-top-inset: 0px;
+    --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-top-inset, 0px));
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --font-tv: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
+  }
+  .home-top { padding-top: calc(10px + var(--safe-top)) !important; }
+  .app { padding-top: var(--safe-top) !important; }
+  body.view-chart .app { padding-top: var(--safe-top) !important; }
+  body.fullchart .app { padding-top: var(--safe-top) !important; }
+  .chart-back-btn { top: calc(8px + var(--safe-top)) !important; }
+  body.view-chart .ohlc-bar { top: 8px !important; font-family: var(--font-tv) !important; font-variant-numeric: tabular-nums; }
+  .ohlc-bar { font-family: var(--font-tv) !important; font-variant-numeric: tabular-nums; }
+  .fullchart-exit { top: calc(12px + var(--safe-top)) !important; }
+  .home-dock { bottom: calc(16px + var(--safe-bottom)); }
+  .chart-dock { bottom: calc(7px + var(--safe-bottom)); }
+  .home-list { padding-bottom: calc(112px + var(--safe-bottom)); }
+  body.view-chart .workspace { padding-bottom: calc(60px + var(--safe-bottom)); }
+  .sheet { padding-bottom: var(--safe-bottom); }
+
+  /* Home header edit button + folder tab bar */
+  .home-edit-btn {
+    margin-inline-start: auto;
+    width: 36px; height: 36px; padding: 0;
+    border-radius: 11px; border: 1px solid transparent;
+    background: var(--home-pill); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .home-edit-btn svg { width: 18px; height: 18px; display: block; }
+  .home-edit-btn:active { transform: scale(0.94); background: var(--home-pill-hi); }
+  .home-edit-btn.hidden { display: none; }
+  .home-edit-done { margin-inline-start: auto; }
+  .home-folders {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 14px 8px 14px; flex-shrink: 0;
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    min-height: 42px;
+  }
+  .home-folders::-webkit-scrollbar { display: none; }
+  .hf-tab {
+    flex: 0 0 auto; height: 34px; padding: 0 13px;
+    border-radius: 10px; border: 1px solid transparent;
+    background: var(--home-pill); color: var(--text);
+    font-family: var(--font-ui); font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 7px;
+    white-space: nowrap; cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .hf-tab:active { background: var(--home-pill-hi); }
+  .hf-tab.active { background: var(--home-pill-hi); color: var(--text-strong); border-color: var(--border-strong); }
+  .hf-count { font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--muted); }
+  .hf-tab.active .hf-count { color: var(--text); opacity: 0.75; }
+  .hf-more {
+    width: 20px; height: 20px; margin-inline-end: -5px; padding: 0;
+    border: 0; border-radius: 50%; background: transparent; color: inherit;
+    display: inline-grid; place-items: center; cursor: pointer; opacity: 0.7;
+  }
+  .hf-more:active { background: rgba(127,127,127,0.25); }
+  .hf-add {
+    flex: 0 0 auto; height: 34px; padding: 0 13px;
+    border-radius: 10px; border: 1px dashed rgba(var(--accent-rgb), 0.6);
+    background: transparent; color: var(--accent);
+    font-family: var(--font-ui); font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer;
+  }
+  .hf-add:active { background: var(--accent-soft); }
+  .home-empty-cta {
+    margin-top: 14px; height: 38px; padding: 0 16px; border-radius: 11px;
+    border: 1px solid rgba(var(--accent-rgb), 0.55); background: var(--accent-soft);
+    color: var(--text-strong); font-family: var(--font-ui); font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Watchlist edit mode: drag handle + ghost */
+  .hwl-drag {
+    display: none; flex: 0 0 auto; width: 26px; height: 38px;
+    align-items: center; justify-content: center;
+    color: var(--muted); cursor: grab; touch-action: none;
+  }
+  .hwl-drag svg { width: 18px; height: 18px; display: block; }
+  .home-list.editing .hwl-drag { display: inline-flex; }
+  .home-list.editing .hwl-row { padding-left: 6px; padding-right: 10px; touch-action: none; }
+  .hwl-row.drag-source { opacity: 0.22; }
+  .hwl-row.drag-over-top { box-shadow: inset 0 2px 0 #2962ff; }
+  .hwl-row.drag-over-bottom { box-shadow: inset 0 -2px 0 #2962ff; }
+  .hwl-drag-ghost {
+    position: fixed; z-index: 80; pointer-events: none; box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    border-radius: 14px; background: rgba(24, 27, 34, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.6);
+    transform: scale(1.02); direction: ltr;
+  }
+  html[data-ui="light"] .hwl-drag-ghost { background: rgba(255, 255, 255, 0.98); border-color: rgba(15, 23, 42, 0.12); }
+  .hwl-drag-ghost .hwl-num, .hwl-drag-ghost .hwl-del, .hwl-drag-ghost .hwl-drag { display: none !important; }
+  .hwl-drag-ghost .hwl-logo { --cs: 38px; }
+
+  /* Long-press row action sheet */
+  .wl-ctx-wrap {
+    position: fixed; inset: 0; z-index: 70; display: none;
+    align-items: center; justify-content: center; padding: 22px;
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  }
+  .wl-ctx-wrap.open { display: flex; animation: swFade 0.14s ease; }
+  .wl-ctx {
+    width: min(336px, 90vw); max-height: 78dvh; overflow-y: auto;
+    border-radius: 20px; padding: 8px;
+    background: var(--home-sheet-bg, #14161b); color: var(--text);
+    border: 1px solid var(--home-sheet-border, rgba(255, 255, 255, 0.09));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    scrollbar-width: none;
+  }
+  .wl-ctx::-webkit-scrollbar { display: none; }
+  .wl-ctx-head {
+    display: flex; align-items: center; gap: 11px;
+    padding: 9px 10px 12px; margin-bottom: 4px;
+    border-bottom: 1px solid var(--home-divider, rgba(255, 255, 255, 0.07));
+  }
+  .wl-ctx-head .coin-ico { --cs: 34px; flex-shrink: 0; }
+  .wl-ctx-titles { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .wl-ctx-sym { font-size: 14.5px; font-weight: 800; color: var(--text-strong); direction: ltr; text-align: start; }
+  .wl-ctx-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wl-ctx-btn {
+    width: 100%; min-height: 47px; padding: 0 12px;
+    display: flex; align-items: center; gap: 12px;
+    border: 0; border-radius: 12px; background: transparent; color: var(--text);
+    font-family: var(--font-ui); font-size: 13.5px; font-weight: 600; text-align: start;
+    cursor: pointer; transition: background 0.12s ease;
+  }
+  .wl-ctx-btn:active { background: var(--home-card-hi, rgba(255, 255, 255, 0.1)); }
+  .wl-ctx-btn svg { width: 19px; height: 19px; flex-shrink: 0; opacity: 0.85; }
+  .wl-ctx-btn.danger { color: #ff6b6b; }
+  .wl-ctx-btn.danger svg { color: #ff6b6b; }
+  .wl-ctx-btn:disabled { opacity: 0.35; pointer-events: none; }
+  .wl-ctx-btn .ctx-chev { margin-inline-start: auto; opacity: 0.45; font-size: 16px; }
+  .wl-ctx-sec { font-size: 11px; font-weight: 700; color: var(--muted); padding: 8px 12px 4px; }
+  .wl-ctx-btn .ctx-check { margin-inline-start: auto; color: var(--accent); font-weight: 800; }
+
+  /* Symbol pill swipe/drag picker highlight */
+  .cp-symbol { touch-action: none; -webkit-user-select: none; user-select: none; }
+  .sym-switcher.drag-mode .sw-row { opacity: 0.55; }
+  .sym-switcher.drag-mode .sw-row.hover {
+    opacity: 1; color: var(--text-strong); font-weight: 800;
+    background: rgba(var(--accent-rgb), 0.24);
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.5);
+    transform: scale(1.05);
+  }
+  .sym-switcher .sw-row { transition: opacity 0.12s ease, background 0.12s ease, transform 0.12s ease; transform-origin: center; }
+
+  /* v12 selected-drawing draggable floating toolbar */
+  .inspector.draw-toolbar {
+    position: absolute; left: 8px; top: 60px; right: auto; bottom: auto; z-index: 9;
+    display: flex; flex-direction: row; align-items: center; gap: 1px;
+    padding: 4px 5px; border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(20, 22, 27, 0.97);
+    backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    direction: ltr; -webkit-user-select: none; user-select: none;
+    touch-action: none; max-width: calc(100% - 12px);
+    animation: none;
+  }
+  html[data-ui="light"] .inspector.draw-toolbar { background: rgba(255, 255, 255, 0.97); border-color: rgba(15, 23, 42, 0.12); box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18); }
+  .draw-toolbar.hidden { display: none; }
+  body.view-chart .inspector.draw-toolbar { bottom: auto; top: 60px; }
+  body.fullchart .inspector.draw-toolbar:not(.hidden) { display: flex !important; bottom: auto; }
+  body.view-chart .inspector.draw-toolbar.hidden { display: none; }
+  .dtb-grip {
+    width: 22px; height: 34px; display: grid; place-items: center;
+    color: var(--muted); cursor: grab; touch-action: none; flex-shrink: 0;
+  }
+  .dtb-grip:active { cursor: grabbing; color: var(--text); }
+  .dtb-grip svg { width: 16px; height: 16px; display: block; }
+  .dtb-btn {
+    min-width: 34px; height: 34px; padding: 0 7px;
+    border: 0; border-radius: 9px; background: transparent; color: var(--text);
+    font-family: var(--font-ui); font-size: 11.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .dtb-btn:active { background: var(--home-card-hi, rgba(255, 255, 255, 0.1)); }
+  .dtb-btn.active { background: rgba(41, 98, 255, 0.22); }
+  .dtb-btn svg { width: 19px; height: 19px; display: block; }
+  .dtb-swatch { width: 34px; padding: 0; }
+  .dtb-sw-fill {
+    width: 18px; height: 18px; border-radius: 50%; display: block;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  }
+  .dtb-sw-fillbox { border-radius: 5px; }
+  .dtb-sw-fill.none { background: repeating-linear-gradient(45deg, #555 0 3px, transparent 3px 6px) !important; }
+  .dtb-width { font-family: var(--font-tv, var(--font-mono)); font-size: 11.5px; min-width: 40px; }
+  .dtb-text { font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 700; }
+  .dtb-text.hidden { display: none; }
+  .dtb-del { color: #ff7b7b; }
+  .dtb-del:active { background: rgba(239, 83, 80, 0.16); }
+  .dtb-pop {
+    position: absolute; z-index: 11; display: flex; align-items: center; gap: 6px;
+    flex-wrap: wrap; max-width: calc(100% - 12px);
+    padding: 8px; border-radius: 12px;
+    background: rgba(22, 24, 30, 0.98); border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.58);
+    direction: ltr;
+  }
+  html[data-ui="light"] .dtb-pop { background: rgba(255, 255, 255, 0.98); border-color: rgba(15, 23, 42, 0.12); }
+  .dtb-pop.hidden { display: none; }
+  .dtb-opt {
+    height: 30px; min-width: 30px; padding: 0 9px;
+    border-radius: 8px; border: 1px solid transparent;
+    background: var(--home-card, rgba(255, 255, 255, 0.06)); color: var(--text);
+    font-family: var(--font-ui); font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .dtb-opt.active { border-color: #2962ff; background: rgba(41, 98, 255, 0.22); }
+  .dtb-opt.sw { width: 27px; height: 27px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+  .dtb-opt.sw.active { outline: 2px solid #fff; outline-offset: 1px; }
+  .dtb-opt.sw.none-sw { background: repeating-linear-gradient(45deg, #666 0 3px, transparent 3px 6px); }
+  .dtb-opt.line-opt svg { width: 24px; height: 14px; display: block; }
+  .dtb-op-label { font-size: 10px; font-weight: 700; color: var(--muted); padding: 0 3px; }
+
+  /* Language switcher in Settings */
+  .lang-switch { display: flex; gap: 6px; padding: 4px; border-radius: 13px; background: var(--surface-2); }
+  .lang-btn {
+    flex: 1 1 0; height: 38px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--muted);
+    font-family: var(--font-ui); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .lang-btn.active { background: var(--home-pill-hi, var(--surface-3)); color: var(--text-strong); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+
+  /* English/LTR tweaks */
+  html[dir="ltr"] .hwl-sub, html[dir="ltr"] .home-empty { direction: ltr; }
+  html[dir="ltr"] .sheet,
+  html[dir="ltr"] .sheet-head,
+  html[dir="ltr"] .sheet-body,
+  html[dir="ltr"] .text-prompt .tp-card,
+  html[dir="ltr"] .wl-ctx,
+  html[dir="ltr"] .draw-hud,
+  html[dir="ltr"] .wl-meta,
+  html[dir="ltr"] .draw-empty,
+  html[dir="ltr"] .sw-empty { direction: ltr; }
 </style>
 </head>
 <body class="view-home">
@@ -2744,21 +2988,21 @@
     <span class="home-brand" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 3.2h11a1.2 1.2 0 0 1 1.2 1.2V21l-6.7-4.35L5.3 21V4.4a1.2 1.2 0 0 1 1.2-1.2z"/></svg>
     </span>
-    <span class="home-title-pill">واچ‌لیست</span>
-    <button class="home-add-pill" id="homeAddBtn" type="button">
-      <span class="ha-plus" aria-hidden="true">+</span>
-      <span>افزودن / جستجو</span>
+    <span class="home-title-pill" id="homeTitlePill" data-en="Watchlist">واچ‌لیست</span>
+    <button class="home-edit-btn" id="homeEditBtn" type="button" aria-label="ویرایش و جابجایی ترتیب" title="ویرایش">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>
     </button>
-    <button class="home-edit-done hidden" id="homeEditDone" type="button">تمام</button>
+    <button class="home-edit-done hidden" id="homeEditDone" type="button" data-en="Done">تمام</button>
   </header>
+  <div class="home-folders" id="homeFolders" role="tablist" aria-label="لیست‌های واچ‌لیست"></div>
   <div class="home-list" id="homeList" aria-label="لیست ارزها واچ‌لیست"></div>
   <nav class="home-dock" aria-label="ناوبری مینی‌اپ">
     <div class="home-pill">
       <button class="hd-btn active" id="hdWatchlist" type="button" aria-label="واچ‌لیست" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.8h11a1 1 0 0 1 1 1V20l-6.5-4.1L5.5 20V4.8a1 1 0 0 1 1-1z"/></svg>
       </button>
-      <button class="hd-btn" id="hdExplore" type="button" aria-label="جستجوی ارز">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M15.4 8.6l-2 4.8-4.8 2 2-4.8 4.8-2z"/></svg>
+      <button class="hd-btn" id="hdExplore" type="button" aria-label="جستجوی ارز" title="جستجوی ارز">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.9-3.9"/></svg>
       </button>
       <button class="hd-btn" id="hdSettings" type="button" aria-label="تنظیمات">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -2856,33 +3100,19 @@
           </div>
           <div class="hud-hint" id="hudHint"></div>
         </div>
-        <!-- Floating Selected-Drawing Inspector -->
-        <div class="inspector hidden" id="inspector" dir="rtl">
-          <div class="insp-row">
-            <span class="insp-title"><span class="insp-dot" id="inspDot"></span><span id="inspName">رسم</span></span>
-            <div class="insp-btns">
-              <button class="insp-btn edit hidden" id="inspEdit" type="button" title="ویرایش متن" aria-label="ویرایش متن">✎</button>
-              <button class="insp-btn del" id="inspDelete" type="button" title="حذف این رسم" aria-label="حذف این رسم">🗑️</button>
-              <button class="insp-btn close" id="inspClose" type="button" title="لغو انتخاب" aria-label="لغو انتخاب">✕</button>
-            </div>
+        <!-- v12: Draggable floating selected-drawing style toolbar -->
+        <div class="inspector draw-toolbar hidden" id="inspector" dir="rtl">
+          <div class="dtb-grip" id="dtbGrip" title="جابجایی نوار" aria-label="جابجایی نوار ابزار">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
           </div>
-          <div class="insp-row">
-            <div class="insp-colors" id="inspColors">
-              <button class="insp-swatch" data-insp-color="#f5c542" type="button" style="background:#f5c542;color:#f5c542" aria-label="طلایی"></button>
-              <button class="insp-swatch" data-insp-color="#26c6da" type="button" style="background:#26c6da;color:#26c6da" aria-label="فیروزه‌ای"></button>
-              <button class="insp-swatch" data-insp-color="#2ee6a8" type="button" style="background:#2ee6a8;color:#2ee6a8" aria-label="زمردی"></button>
-              <button class="insp-swatch" data-insp-color="#ef5350" type="button" style="background:#ef5350;color:#ef5350" aria-label="قرمز"></button>
-              <button class="insp-swatch" data-insp-color="#b560e1" type="button" style="background:#b560e1;color:#b560e1" aria-label="بنفش"></button>
-              <button class="insp-swatch" data-insp-color="#ffffff" type="button" style="background:#ffffff;color:#ffffff" aria-label="سفید"></button>
-            </div>
-            <div class="insp-widths" id="inspWidths">
-              <button class="insp-w" data-insp-width="1" type="button" title="ضخامت 1px">1</button>
-              <button class="insp-w" data-insp-width="1.5" type="button" title="ضخامت 1.5px">1.5</button>
-              <button class="insp-w" data-insp-width="2.5" type="button" title="ضخامت 2.5px">2.5</button>
-              <button class="insp-w" data-insp-width="3.5" type="button" title="ضخامت 3.5px">3.5</button>
-            </div>
-          </div>
+          <button class="dtb-btn dtb-swatch" id="dtbStrokeBtn" type="button" title="رنگ خط" aria-label="رنگ خط"><span class="dtb-sw-fill" id="dtbStrokeSwatch"></span></button>
+          <button class="dtb-btn dtb-swatch" id="dtbFillBtn" type="button" title="رنگ پر" aria-label="رنگ پر"><span class="dtb-sw-fill dtb-sw-fillbox" id="dtbFillSwatch"></span></button>
+          <button class="dtb-btn dtb-text" id="inspEdit" type="button" title="ویرایش متن" aria-label="ویرایش متن">T</button>
+          <button class="dtb-btn dtb-width" id="dtbWidthBtn" type="button" title="ضخامت خط" aria-label="ضخامت خط">1px</button>
+          <button class="dtb-btn dtb-style" id="dtbStyleBtn" type="button" title="سبک خط" aria-label="سبک خط"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="dtbStylePath" d="M4 12h16"/></svg></button>
+          <button class="dtb-btn dtb-del" id="inspDelete" type="button" title="حذف این رسم" aria-label="حذف این رسم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9l1-12.2"/><path d="M10 11v5M14 11v5"/></svg></button>
         </div>
+        <div class="dtb-pop hidden" id="dtbPop" dir="rtl"></div>
       </div>
     </section>
 
@@ -2893,7 +3123,7 @@
         <span id="sidebarCount" style="color:var(--muted);font-family:var(--font-mono)"></span>
       </div>
       <div class="sidebar-search">
-        <input class="search-input" id="searchDesktop" type="search" placeholder="جستجوی ارز در ۱۰ صرافی (مثل BTC، RIVER، COAI)">
+        <input class="search-input" id="searchDesktop" type="search" placeholder="جستجوی ارز در ۱۰ صرافی (مثل BTC، RIVER، COAI)" data-en-ph="Search symbol across 10 exchanges (e.g. BTC, RIVER, COAI)">
       </div>
       <div class="wl-list" id="wlDesktop"></div>
     </aside>
@@ -2942,31 +3172,31 @@
         <span class="ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>
         </span>
-        <span class="lbl">واچ‌لیست</span>
+        <span class="lbl" data-en="Watchlist">واچ‌لیست</span>
       </button>
       <button class="dock-btn t-cyan" id="btnOpenInd" type="button" aria-expanded="false">
         <span class="ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5L9 5l5 14 2.5-7H21"/></svg>
         </span>
-        <span class="lbl">اندیکاتورها</span>
+        <span class="lbl" data-en="Indicators">اندیکاتورها</span>
       </button>
       <button class="dock-btn t-green" id="btnOpenDraw" type="button" aria-expanded="false">
         <span class="ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>
         </span>
-        <span class="lbl">رسم</span>
+        <span class="lbl" data-en="Drawings">رسم</span>
       </button>
       <button class="dock-btn t-blue" id="btnOpenStats" type="button" aria-expanded="false">
         <span class="ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V7"/><path d="M17 20v-9"/></svg>
         </span>
-        <span class="lbl">آمار <bdi dir="ltr" class="lbl-num">24h</bdi></span>
+        <span class="lbl"><span data-en="Stats">آمار</span> <bdi dir="ltr" class="lbl-num">24h</bdi></span>
       </button>
       <button class="dock-btn t-purple" id="btnOpenSettings" type="button" aria-expanded="false">
         <span class="ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         </span>
-        <span class="lbl">تنظیمات</span>
+        <span class="lbl" data-en="Settings">تنظیمات</span>
       </button>
     </div>
   </nav>
@@ -2980,22 +3210,27 @@
 <!-- Sheet Backdrop -->
 <div class="sheet-backdrop" id="backdrop"></div>
 
+<!-- v12: Watchlist row long-press action sheet (bilingual) -->
+<div class="wl-ctx-wrap" id="wlCtxWrap" aria-hidden="true">
+  <div class="wl-ctx" id="wlCtx" role="dialog" aria-modal="true" aria-label="عملیات ارز"></div>
+</div>
+
 <!-- Watchlist Sheet -->
 <div class="sheet" id="sheetWatchlist" role="dialog" aria-label="واچ‌لیست">
   <div class="sheet-handle"></div>
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></span>
-      <span>واچ‌لیست و جستجو · Spot و Perp</span>
+      <span data-en="Watchlist &amp; Search · Spot &amp; Perp">واچ‌لیست و جستجو · Spot و Perp</span>
     </span>
     <button class="icon-btn sm" data-close="sheetWatchlist" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body" style="display:flex;flex-direction:column;gap:8px;">
-    <input class="search-input" id="searchMobile" type="search" placeholder="جستجوی نماد در ۱۰ صرافی (مثل BTC، RIVER، COAI)">
+    <input class="search-input" id="searchMobile" type="search" placeholder="جستجوی نماد در ۱۰ صرافی (مثل BTC، RIVER، COAI)" data-en-ph="Search symbol across 10 exchanges (e.g. BTC, RIVER, COAI)">
     <div class="mkt-filter" id="mktFilter" role="tablist" aria-label="فیلتر بازار">
-      <button class="mf-chip active" data-mkt="all" type="button" role="tab" aria-selected="true">همه</button>
-      <button class="mf-chip" data-mkt="spot" type="button" role="tab" aria-selected="false">اسپات</button>
-      <button class="mf-chip" data-mkt="perp" type="button" role="tab" aria-selected="false">فیوچرز</button>
+      <button class="mf-chip active" data-mkt="all" type="button" role="tab" aria-selected="true" data-en="All">همه</button>
+      <button class="mf-chip" data-mkt="spot" type="button" role="tab" aria-selected="false" data-en="Spot">اسپات</button>
+      <button class="mf-chip" data-mkt="perp" type="button" role="tab" aria-selected="false" data-en="Perps">فیوچرز</button>
     </div>
     <div id="searchStatus" style="font-size:12px;color:var(--muted);display:none"></div>
     <div class="wl-list" id="wlMobile"></div>
@@ -3008,14 +3243,14 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5L9 5l5 14 2.5-7H21"/></svg></span>
-      <span>اندیکاتورها (بدون محدودیت تعداد)</span>
+      <span data-en="Indicators (unlimited)">اندیکاتورها (بدون محدودیت تعداد)</span>
     </span>
     <button class="icon-btn sm" data-close="sheetIndicators" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body">
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">روی چارت اصلی</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;" data-en="On main chart">روی چارت اصلی</div>
     <div class="ind-grid" id="indOverlays"></div>
-    <div style="font-size:12px;color:var(--muted);margin:14px 0 8px;">پنل‌های پایین (اسیلاتورها)</div>
+    <div style="font-size:12px;color:var(--muted);margin:14px 0 8px;" data-en="Lower panes (oscillators)">پنل‌های پایین (اسیلاتورها)</div>
     <div class="ind-grid" id="indPanes"></div>
   </div>
 </div>
@@ -3026,26 +3261,26 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg></span>
-      <span>ابزارهای رسم</span>
+      <span data-en="Drawing tools">ابزارهای رسم</span>
     </span>
     <button class="icon-btn sm" data-close="sheetDraw" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body" id="drawSheetBody">
     <div class="draw-group" id="favSection" style="display:none;">
-      <div class="set-title">علاقه‌مندی‌ها ⭐</div>
+      <div class="set-title" data-en="Favorites ⭐">علاقه‌مندی‌ها ⭐</div>
       <div class="draw-fav-row" id="favRow"></div>
     </div>
     <div id="drawGroups"></div>
     <div class="draw-group">
-      <div class="set-title">رسم‌های این نماد</div>
+      <div class="set-title" data-en="Drawings on this symbol">رسم‌های این نماد</div>
       <div class="draw-list-head">
         <span id="drawCountLabel">خالی</span>
-        <button class="btn-mini" id="btnUndoDraw" type="button">↩ حذف آخری</button>
+        <button class="btn-mini" id="btnUndoDraw" type="button" data-en="↩ Undo last">↩ حذف آخری</button>
       </div>
       <div class="draw-list" id="drawList"></div>
     </div>
     <button class="btn-reset" id="btnClearDrawings" type="button" style="margin-top:2px;border-color:rgba(239,83,80,0.45);background:linear-gradient(160deg,rgba(239,83,80,0.18),rgba(239,83,80,0.05));color:var(--bear);">
-      پاک کردن همه رسم‌های این نماد
+      <span data-en="Clear all drawings on this symbol">پاک کردن همه رسم‌های این نماد</span>
     </button>
   </div>
 </div>
@@ -3056,7 +3291,7 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
-      <span>تایم‌فریم</span>
+      <span data-en="Timeframe">تایم‌فریم</span>
     </span>
     <button class="icon-btn sm" data-close="sheetTimeframe" type="button" aria-label="بستن">✕</button>
   </div>
@@ -3071,13 +3306,13 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg></span>
-      <span>نوع نمودار (۲۱ نوع)</span>
+      <span data-en="Chart type (21 types)">نوع نمودار (۲۱ نوع)</span>
     </span>
     <button class="icon-btn sm" data-close="sheetChartType" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body" id="chartTypeSheetBody">
     <div class="ct-grid" id="ctGrid"></div>
-    <p class="settings-hint">فوت‌پرینت تخمینی از حجم خریدار (Taker Buy) بایننس و TPO تخمینی از OHLC هر کندل است.</p>
+    <p class="settings-hint" data-en="Footprint is estimated from Binance taker-buy volume and TPO from each candle's OHLC.">فوت‌پرینت تخمینی از حجم خریدار (Taker Buy) بایننس و TPO تخمینی از OHLC هر کندل است.</p>
   </div>
 </div>
 
@@ -3099,7 +3334,7 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V7"/><path d="M17 20v-9"/></svg></span>
-      <span>آمار ۲۴ ساعته بازار</span>
+      <span data-en="Market 24h stats">آمار ۲۴ ساعته بازار</span>
     </span>
     <button class="icon-btn sm" data-close="sheetStats" type="button" aria-label="بستن">✕</button>
   </div>
@@ -3112,22 +3347,29 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
-      <span>تنظیمات ظاهر و چارت</span>
+      <span data-en="Appearance &amp; Chart Settings">تنظیمات ظاهر و چارت</span>
     </span>
     <button class="icon-btn sm" data-close="sheetSettings" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body" id="settingsBody">
     <div class="set-section">
-      <div class="set-title">تم‌های آماده (لمس کن، فوری عوض می‌شه)</div>
+      <div class="set-title" data-en="Language">زبان</div>
+      <div class="lang-switch" id="langSwitch" role="tablist" aria-label="زبان">
+        <button type="button" class="lang-btn" data-lang="fa" role="tab">فارسی</button>
+        <button type="button" class="lang-btn" data-lang="en" role="tab">English</button>
+      </div>
+    </div>
+    <div class="set-section">
+      <div class="set-title" data-en="Preset themes (tap to apply)">تم‌های آماده (لمس کن، فوری عوض می‌شه)</div>
       <div class="preset-grid" id="presetGrid"></div>
     </div>
 
     <div class="set-section">
-      <div class="set-title">شخصی‌سازی رنگ‌ها</div>
+      <div class="set-title" data-en="Custom colors">شخصی‌سازی رنگ‌ها</div>
 
       <div class="color-row">
         <div class="color-info">
-          <span class="color-name">رنگ کندل صعودی</span>
+          <span class="color-name" data-en="Bullish candle color">رنگ کندل صعودی</span>
           <code class="hex" data-hex="bull">#089981</code>
         </div>
         <div class="color-tools">
@@ -3141,7 +3383,7 @@
 
       <div class="color-row">
         <div class="color-info">
-          <span class="color-name">رنگ کندل نزولی</span>
+          <span class="color-name" data-en="Bearish candle color">رنگ کندل نزولی</span>
           <code class="hex" data-hex="bear">#F23645</code>
         </div>
         <div class="color-tools">
@@ -3155,7 +3397,7 @@
 
       <div class="color-row">
         <div class="color-info">
-          <span class="color-name">پس‌زمینه صفحه و چارت</span>
+          <span class="color-name" data-en="Page &amp; chart background">پس‌زمینه صفحه و چارت</span>
           <code class="hex" data-hex="bg">#000000</code>
         </div>
         <div class="color-tools">
@@ -3169,7 +3411,7 @@
 
       <div class="color-row">
         <div class="color-info">
-          <span class="color-name">خطوط شبکه (گرید)</span>
+          <span class="color-name" data-en="Grid lines">خطوط شبکه (گرید)</span>
           <code class="hex" data-hex="grid">#1E222D</code>
         </div>
         <div class="color-tools">
@@ -3183,7 +3425,7 @@
 
       <div class="color-row">
         <div class="color-info">
-          <span class="color-name">رنگ محور و اعداد</span>
+          <span class="color-name" data-en="Axis &amp; labels color">رنگ محور و اعداد</span>
           <code class="hex" data-hex="axis">#9AA0AC</code>
         </div>
         <div class="color-tools">
@@ -3197,7 +3439,7 @@
 
       <div class="color-row">
         <div class="color-info">
-          <span class="color-name">خط قیمت زنده</span>
+          <span class="color-name" data-en="Live price line">خط قیمت زنده</span>
           <code class="hex" data-hex="liveLine">#089981</code>
         </div>
         <div class="color-tools">
@@ -3211,46 +3453,46 @@
     </div>
 
     <div class="set-section">
-      <div class="set-title">تنظیمات نمایش</div>
+      <div class="set-title" data-en="Display settings">تنظیمات نمایش</div>
 
       <div class="toggle-row">
         <div>
-          <div class="t-label">خطوط شبکه (گرید)</div>
-          <div class="t-desc">خطوط افقی و عمودی پشت کندل‌ها — پیش‌فرض خاموش</div>
+          <div class="t-label" data-en="Grid lines">خطوط شبکه (گرید)</div>
+          <div class="t-desc" data-en="Horizontal &amp; vertical lines behind candles — off by default">خطوط افقی و عمودی پشت کندل‌ها — پیش‌فرض خاموش</div>
         </div>
         <button class="switch" role="switch" data-toggle-key="showGrid" aria-checked="false" aria-label="نمایش خطوط شبکه" type="button"></button>
       </div>
 
       <div class="toggle-row">
         <div>
-          <div class="t-label">حجم معاملات (Volume)</div>
-          <div class="t-desc">میله‌های حجم در پایین چارت</div>
+          <div class="t-label" data-en="Volume">حجم معاملات (Volume)</div>
+          <div class="t-desc" data-en="Volume bars at the bottom of the chart">میله‌های حجم در پایین چارت</div>
         </div>
         <button class="switch" role="switch" data-toggle-key="showVolume" aria-checked="true" aria-label="نمایش حجم معاملات" type="button"></button>
       </div>
 
       <div class="toggle-row">
         <div>
-          <div class="t-label">خط و برچسب قیمت زنده</div>
-          <div class="t-desc">خط‌چین افقی قیمت آخر و پیل قیمت روی محور</div>
+          <div class="t-label" data-en="Live price line &amp; label">خط و برچسب قیمت زنده</div>
+          <div class="t-desc" data-en="Dashed last-price line and price pill on the axis">خط‌چین افقی قیمت آخر و پیل قیمت روی محور</div>
         </div>
         <button class="switch" role="switch" data-toggle-key="showLiveLine" aria-checked="true" aria-label="نمایش خط قیمت زنده" type="button"></button>
       </div>
 
       <div class="toggle-row">
         <div>
-          <div class="t-label">سبک کندل</div>
-          <div class="t-desc">معمولی توپر یا توخالی (Hollow) برای کندل صعودی</div>
+          <div class="t-label" data-en="Candle style">سبک کندل</div>
+          <div class="t-desc" data-en="Solid or hollow bullish candles">معمولی توپر یا توخالی (Hollow) برای کندل صعودی</div>
         </div>
         <div class="seg" id="segCandleStyle">
-          <button type="button" data-candle-style="solid" class="active">توپر</button>
-          <button type="button" data-candle-style="hollow">توخالی</button>
+          <button type="button" data-candle-style="solid" class="active" data-en="Solid">توپر</button>
+          <button type="button" data-candle-style="hollow" data-en="Hollow">توخالی</button>
         </div>
       </div>
     </div>
 
-    <button class="btn-reset" id="btnResetAppearance" type="button">↺ بازگشت به تنظیمات پیش‌فرض</button>
-    <p class="settings-hint">تغییرات همون‌لحظه روی چارت اعمال می‌شن و برای دفعه بعد هم ذخیره می‌مونن.</p>
+    <button class="btn-reset" id="btnResetAppearance" type="button" data-en="↺ Reset to defaults">↺ بازگشت به تنظیمات پیش‌فرض</button>
+    <p class="settings-hint" data-en="Changes apply to the chart instantly and are saved for next time.">تغییرات همون‌لحظه روی چارت اعمال می‌شن و برای دفعه بعد هم ذخیره می‌مونن.</p>
   </div>
 </div>
 
@@ -3277,9 +3519,9 @@
   <div class="pv-change" id="pvChange"></div>
   <div class="pv-chart-wrap" id="pvChartWrap">
     <canvas id="pvChart"></canvas>
-    <button class="pv-open-full" id="pvOpenFull" type="button">باز کردن چارت کامل ↗</button>
+    <button class="pv-open-full" id="pvOpenFull" type="button" data-en="Open full chart ↗">باز کردن چارت کامل ↗</button>
     <div class="pv-loading" id="pvLoading"><span class="pv-spinner"></span></div>
-    <div class="pv-err" id="pvErr">خطا در دریافت دیتای بازار</div>
+    <div class="pv-err" id="pvErr" data-en="Failed to load market data">خطا در دریافت دیتای بازار</div>
   </div>
   <div class="pv-bottom">
     <div class="pv-ranges" id="pvRanges" role="tablist" aria-label="بازه زمانی">
@@ -3303,17 +3545,17 @@
   <div class="sheet-head">
     <span class="sheet-title">
       <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.7A1.5 1.5 0 0 1 10.5 3.6h3a1.5 1.5 0 0 1 1.2.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9z"/><circle cx="12" cy="12.8" r="3.3"/></svg></span>
-      <span>پیش‌نمایش اسنپ‌شات</span>
+      <span data-en="Snapshot preview">پیش‌نمایش اسنپ‌شات</span>
     </span>
     <button class="icon-btn sm" data-close="sheetSnapshot" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body snap-body">
     <div class="snap-preview"><img id="snapPreviewImg" alt="اسنپ‌شات چارت Bullet Chart"></div>
     <div class="snap-actions">
-      <button class="snap-btn primary" id="snapSaveBtn" type="button">ذخیره تصویر</button>
-      <button class="snap-btn hidden" id="snapShareBtn" type="button">اشتراک‌گذاری</button>
+      <button class="snap-btn primary" id="snapSaveBtn" type="button" data-en="Save image">ذخیره تصویر</button>
+      <button class="snap-btn hidden" id="snapShareBtn" type="button" data-en="Share">اشتراک‌گذاری</button>
     </div>
-    <div class="snap-hint">اگر ذخیره خودکار انجام نشد، روی تصویر نگه دار و «ذخیره در گالری» را بزن.</div>
+    <div class="snap-hint" data-en="If auto-save fails, long-press the image and choose Save to gallery.">اگر ذخیره خودکار انجام نشد، روی تصویر نگه دار و «ذخیره در گالری» را بزن.</div>
   </div>
 </div>
 
@@ -3321,47 +3563,47 @@
 <div class="sheet hub-sheet" id="sheetHub" role="dialog" aria-label="مرکز تحلیل">
   <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <span class="hub-title">مرکز تحلیل</span>
+    <span class="hub-title" data-en="Analysis Hub">مرکز تحلیل</span>
     <button class="icon-btn sm" data-close="sheetHub" type="button" aria-label="بستن">✕</button>
   </div>
   <div class="sheet-body">
-    <div class="hub-sec">ابزارهای چارت</div>
+    <div class="hub-sec" data-en="Chart tools">ابزارهای چارت</div>
     <div class="hub-grid">
       <button class="hub-tile" data-hub="settings" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        <span>تنظیمات چارت</span>
+        <span data-en="Chart settings">تنظیمات چارت</span>
       </button>
       <button class="hub-tile" data-hub="chartType" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v4M7 16v4M17 4v2M17 14v6"/><rect x="5" y="8" width="4" height="8" rx="1"/><rect x="15" y="6" width="4" height="8" rx="1"/></svg>
-        <span>نوع چارت</span>
+        <span data-en="Chart type">نوع چارت</span>
       </button>
       <button class="hub-tile" data-hub="indicators" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3.5L9 5l5 14 2.5-7H21"/></svg>
-        <span>اندیکاتورها</span>
+        <span data-en="Indicators">اندیکاتورها</span>
       </button>
       <button class="hub-tile" data-hub="stats" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V7"/><path d="M17 20v-9"/></svg>
-        <span>آمار ۲۴ ساعته</span>
+        <span data-en="24h stats">آمار ۲۴ ساعته</span>
       </button>
       <button class="hub-tile gold" data-hub="snapshot" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.7A1.5 1.5 0 0 1 10.5 3.6h3a1.5 1.5 0 0 1 1.2.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9z"/><circle cx="12" cy="12.8" r="3.3"/></svg>
-        <span>ذخیره عکس چارت</span>
+        <span data-en="Save chart image">ذخیره عکس چارت</span>
       </button>
       <button class="hub-tile" data-hub="watchlist" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.8h11a1 1 0 0 1 1 1V20l-6.5-4.1L5.5 20V4.8a1 1 0 0 1 1-1z"/></svg>
-        <span>واچ‌لیست</span>
+        <span data-en="Watchlist">واچ‌لیست</span>
       </button>
       <button class="hub-tile" data-hub="reset" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 1.9 7.2"/></svg>
-        <span>بازنشانی چارت</span>
+        <span data-en="Reset chart">بازنشانی چارت</span>
       </button>
       <button class="hub-tile" data-hub="search" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-        <span>جستجوی ارز</span>
+        <span data-en="Search coins">جستجوی ارز</span>
       </button>
       <button class="hub-tile" data-hub="fullscreen" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6.5A2.5 2.5 0 0 0 4 6.5V9"/><path d="M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9"/><path d="M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15"/><path d="M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/></svg>
-        <span>تمام‌صفحه</span>
+        <span data-en="Fullscreen">تمام‌صفحه</span>
       </button>
     </div>
   </div>
@@ -3482,15 +3724,42 @@
     try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
   }
 
+  // ---------- v12: bilingual (fa / en) state ----------
+  let lang = lsGet("tv_lang_v1", "fa") === "en" ? "en" : "fa";
+  const _i18nPairs = new Map();
+  function T(fa, en) { _i18nPairs.set(fa, en); return lang === "en" ? en : fa; }
+  function setLang(next) {
+    lang = next === "en" ? "en" : "fa";
+    lsSet("tv_lang_v1", lang);
+    applyLanguage();
+  }
+
   // Telegram Mini App bootstrap (safe no-op outside Telegram)
   const TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  // v12: combined Telegram top safe-area inset (status bar / Telegram close & menu chrome)
+  function applyTgSafeArea() {
+    let top = 0;
+    try {
+      const a = (TG && TG.safeAreaInset && Number(TG.safeAreaInset.top)) || 0;
+      const b = (TG && TG.contentSafeAreaInset && Number(TG.contentSafeAreaInset.top)) || 0;
+      top = a + b;
+    } catch (e) {}
+    if (!isFinite(top) || top < 0) top = 0;
+    document.documentElement.style.setProperty("--tg-top-inset", top + "px");
+  }
   if (TG) {
     try {
       TG.ready();
+      // v12: expand() by default — never auto-requestFullscreen (avoids Android status-bar / Telegram chrome collisions)
       TG.expand();
       if (TG.disableVerticalSwipes) TG.disableVerticalSwipes();
+      applyTgSafeArea();
+      ["safeAreaChanged", "contentSafeAreaChanged", "fullscreenChanged", "viewportChanged", "themeChanged"].forEach(ev => {
+        try { TG.onEvent(ev, applyTgSafeArea); } catch (e) {}
+      });
     } catch (e) {}
   }
+  applyTgSafeArea();
 
   // Deep-link / startapp parameters: ?symbol=BTCUSDT&interval=4h or startapp=BTCUSDT_4h
   const VALID_TF = ["1m","3m","5m","15m","30m","1h","2h","3h","4h","6h","8h","12h","1d","3d","1w"];
@@ -3544,8 +3813,48 @@
   if (deepLink.interval) lsSet("tv_interval", interval);
   let chartType = lsGet("tv_chartType", "candles");
   if (!CHART_TYPE_MAP[chartType]) chartType = "candles";
-  let watchlist = lsGet("tv_watchlist", DEFAULT_WL);
-  if (!Array.isArray(watchlist) || watchlist.length === 0) watchlist = [...DEFAULT_WL];
+  // ---------- v12: custom watchlist folders (tv_watchlists_v1, migrates legacy tv_watchlist) ----------
+  const WL_STORE_KEY = "tv_watchlists_v1";
+  function wlNormalizeState(st) {
+    if (!st || typeof st !== "object" || !Array.isArray(st.folders) || !st.folders.length) return null;
+    st.folders = st.folders.filter(f => f && f.id && Array.isArray(f.items)).map(f => ({
+      id: String(f.id),
+      name: String(f.name || "لیست"),
+      items: f.items.filter(x => typeof x === "string")
+    }));
+    if (!st.folders.length) return null;
+    if (!st.folders.some(f => f.id === String(st.active))) st.active = st.folders[0].id;
+    st.active = String(st.active);
+    if (!Number.isFinite(Number(st.seq))) st.seq = st.folders.length + 1;
+    return st;
+  }
+  function wlLoadState() {
+    let st = null;
+    try { st = wlNormalizeState(lsGet(WL_STORE_KEY, null)); } catch (e) { st = null; }
+    if (!st) {
+      const legacy = lsGet("tv_watchlist", null);
+      const items = (Array.isArray(legacy) && legacy.length) ? legacy.filter(x => typeof x === "string") : [...DEFAULT_WL];
+      st = { active: "default", seq: 1, folders: [{ id: "default", name: "واچ‌لیست", items: items.length ? items : [...DEFAULT_WL] }] };
+      lsSet(WL_STORE_KEY, st);
+    }
+    return st;
+  }
+  let wlState = wlLoadState();
+  function wlFolderById(id) { return wlState.folders.find(f => f.id === id) || null; }
+  function wlActiveFolder() { return wlFolderById(wlState.active) || wlState.folders[0]; }
+  function wlFolderLabel(f) {
+    if (f.id === "default") return T("واچ‌لیست", "Watchlist");
+    return f.name;
+  }
+  let watchlist = wlActiveFolder().items.slice();
+  if (!watchlist.length && wlActiveFolder().id === "default") watchlist = [...DEFAULT_WL];
+  function wlPersist() {
+    const f = wlActiveFolder();
+    if (f) f.items = watchlist.slice();
+    lsSet(WL_STORE_KEY, wlState);
+    lsSet("tv_watchlist", watchlist);
+  }
+  function wlSetItems(arr) { watchlist = Array.isArray(arr) ? arr.slice() : []; wlPersist(); }
 
   let activeInds = lsGet("tv_indicators", { ema9: true, ema21: true, vol: true, rsi: true });
   let liveEnabled = true;
@@ -3691,7 +4000,7 @@
         const active = cur === p.id;
         return `<button class="preset-card${active ? " active" : ""}" data-preset="${p.id}" type="button" aria-pressed="${active}">
           <span class="preset-preview" style="background:${p.bg}">${bars}</span>
-          <span class="preset-name">${p.name}</span>
+          <span class="preset-name">${lang === "en" ? ({ "pure-black": "Pure black", "tv-navy": "Dark navy", "bullet-gold": "Bullet Gold", "neon": "Neon dark", "light": "Modern light" }[p.id] || p.name) : p.name}</span>
         </button>`;
       }).join("");
     }
@@ -3800,7 +4109,7 @@
   const YSCALE_MIN = 0.15, YSCALE_MAX = 12;
 
   // ---------- Drawing engine (TradingView-style, 13 tools + quick hline) ----------
-  const FONT_MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const FONT_MONO = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
   const FONT_UI = '"Vazirmatn", "IRANSansX", "Segoe UI", Tahoma, sans-serif';
   const DRAW_COLORS = ["#f5c542", "#26c6da", "#2ee6a8", "#ef5350", "#ffffff"];
   const DRAW_UP_COLOR = "#2ee6a8";
@@ -3906,6 +4215,10 @@
       if (!d.id) d.id = newDrawId();
       if (typeof d.color !== "string") d.color = DRAW_COLORS[0];
       if (!(Number(d.width) > 0)) d.width = DEFAULT_DRAW_WIDTH;
+      if (d.lineStyle !== "solid" && d.lineStyle !== "dashed" && d.lineStyle !== "dotted") d.lineStyle = d.type === "hline" ? "dashed" : "solid";
+      if (typeof d.fillOpacity !== "number") d.fillOpacity = 0.16;
+      if (d.fill === undefined) d.fill = "auto";
+      if (typeof d.label !== "string") d.label = "";
     });
     drawings = list;
     if (migrated) saveDrawings();
@@ -3913,6 +4226,10 @@
   function saveDrawings() { lsSet(drawingsKey(drawingsSymbol || symbol), drawings); }
   function addDrawing(d) {
     if (!(Number(d.width) > 0)) d.width = DEFAULT_DRAW_WIDTH;
+    if (!d.lineStyle) d.lineStyle = d.type === "hline" ? "dashed" : "solid";
+    if (typeof d.fillOpacity !== "number") d.fillOpacity = 0.16;
+    if (d.fill === undefined) d.fill = "auto";
+    if (typeof d.label !== "string") d.label = "";
     drawings.push(d);
     saveDrawings();
     renderDrawList();
@@ -4118,6 +4435,30 @@
     c.restore();
   }
 
+  function lineDashOf(d) {
+    const st = d && d.lineStyle ? d.lineStyle : "solid";
+    if (st === "dashed") return [7, 5];
+    if (st === "dotted") return [1.5, 4];
+    return [];
+  }
+  function fillOf(d, strokeColor) {
+    if (!d || d.fill === "none") return null;
+    const fc = (d.fill && d.fill !== "auto") ? d.fill : strokeColor;
+    const a = typeof d.fillOpacity === "number" ? d.fillOpacity : 0.16;
+    return rgbaFromHex(fc, a);
+  }
+  function paintShapeLabel(c, text, x1, y1, x2, y2) {
+    const g = geom;
+    if (!g || !text) return;
+    c.save();
+    c.setLineDash([]);
+    c.font = "700 12px " + FONT_UI;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#ffffff";
+    c.fillText(String(text), clamp((x1 + x2) / 2, 42, Math.max(42, g.plotW - 42)), (y1 + y2) / 2);
+    c.restore();
+  }
+
   function paintOne(c, d, preview, isSelected) {
     const g = geom;
     if (!g) return;
@@ -4128,7 +4469,9 @@
     const P = raw.map(p => ({ x: g.xOfT(p.t), y: g.priceToY(p.p), t: p.t, p: p.p }));
     const kind = DRAW_TOOL_KIND[d.type];
     const sel = !!isSelected && !preview;
-    const handle = (pt) => anchorDot(c, pt, color, sel);
+    const dash = lineDashOf(d);
+    const fillCol = fillOf(d, color);
+    const handle = (pt) => { if (!sel) anchorDot(c, pt, color, false); };
     c.save();
     c.lineJoin = "round";
     c.lineCap = "round";
@@ -4150,25 +4493,28 @@
     if (d.type === "hline") {
       const y = P[0].y;
       c.strokeStyle = color; c.lineWidth = lw;
-      c.setLineDash([4, 4]);
+      c.setLineDash(preview ? [4, 4] : dash);
       c.beginPath(); c.moveTo(0, y); c.lineTo(g.plotW, y); c.stroke();
       c.setLineDash([]);
-      if (sel) { handle(P[0]); }
+      handle(P[0]);
     } else if (d.type === "hray") {
       const p0 = P[0];
       c.strokeStyle = color; c.lineWidth = lw;
+      c.setLineDash(dash);
       c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(g.plotW, p0.y); c.stroke();
       c.setLineDash([]);
       handle(p0);
     } else if (d.type === "trend") {
       const a = P[0], b = P[1];
       c.strokeStyle = color; c.lineWidth = lw;
+      c.setLineDash(dash);
       c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
       c.setLineDash([]);
       handle(a); handle(b);
     } else if (d.type === "infoline") {
       const a = P[0], b = P[1];
       c.strokeStyle = color; c.lineWidth = lw;
+      c.setLineDash(dash);
       c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
       c.setLineDash([]);
       handle(a); handle(b);
@@ -4184,8 +4530,7 @@
     } else if (d.type === "dateRange") {
       const x1 = Math.min(P[0].x, P[1].x), x2 = Math.max(P[0].x, P[1].x);
       const top = g.mainPlotTop, bot = g.mainPlotBottom;
-      c.fillStyle = rgbaFromHex(color, 0.11);
-      c.fillRect(x1, top, Math.max(1, x2 - x1), bot - top);
+      if (fillCol) { c.fillStyle = fillCol; c.fillRect(x1, top, Math.max(1, x2 - x1), bot - top); }
       c.strokeStyle = rgbaFromHex(color, 0.8); c.lineWidth = 1; c.setLineDash([4, 4]);
       c.beginPath(); c.moveTo(x1, top); c.lineTo(x1, bot); c.moveTo(x2, top); c.lineTo(x2, bot); c.stroke();
       c.setLineDash([]);
@@ -4207,10 +4552,12 @@
       const pct = P[0].p ? (dp / P[0].p) * 100 : 0;
       const up = dp >= 0;
       const col = up ? DRAW_UP_COLOR : DRAW_DOWN_COLOR;
-      c.fillStyle = rgbaFromHex(col, 0.12);
-      c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
-      c.strokeStyle = col; c.lineWidth = lw; c.setLineDash([]);
+      const prFill = fillOf(d, col);
+      if (prFill) { c.fillStyle = prFill; c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1)); }
+      c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash);
       c.strokeRect(x1 + 0.5, y1 + 0.5, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      c.setLineDash([]);
+      if (d.label) paintShapeLabel(c, d.label, x1, y1, x2, y2);
       const mx = (x1 + x2) / 2;
       c.beginPath(); c.moveTo(mx, y1); c.lineTo(mx, y2); c.stroke();
       c.fillStyle = col;
@@ -4224,32 +4571,33 @@
       const rx = Math.abs(P[1].x - P[0].x) / 2, ry = Math.abs(P[1].y - P[0].y) / 2;
       if (rx >= 1 && ry >= 1) {
         c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        c.fillStyle = rgbaFromHex(color, 0.10); c.fill();
-        c.strokeStyle = color; c.lineWidth = lw; c.stroke();
+        if (fillCol) { c.fillStyle = fillCol; c.fill(); }
+        c.strokeStyle = color; c.lineWidth = lw; c.setLineDash(dash); c.stroke();
       }
       c.setLineDash([]);
+      if (d.label) paintShapeLabel(c, d.label, Math.min(P[0].x, P[1].x), Math.min(P[0].y, P[1].y), Math.max(P[0].x, P[1].x), Math.max(P[0].y, P[1].y));
       handle(P[0]); handle(P[1]);
     } else if (d.type === "rect") {
       const x1 = Math.min(P[0].x, P[1].x), x2 = Math.max(P[0].x, P[1].x);
       const y1 = Math.min(P[0].y, P[1].y), y2 = Math.max(P[0].y, P[1].y);
-      c.fillStyle = rgbaFromHex(color, 0.10);
-      c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
-      c.strokeStyle = color; c.lineWidth = lw;
+      if (fillCol) { c.fillStyle = fillCol; c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1)); }
+      c.strokeStyle = color; c.lineWidth = lw; c.setLineDash(dash);
       c.strokeRect(x1 + 0.5, y1 + 0.5, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
       c.setLineDash([]);
+      if (d.label) paintShapeLabel(c, d.label, x1, y1, x2, y2);
       handle(P[0]); handle(P[1]);
     } else if (d.type === "circle") {
       const r = Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y);
       if (r >= 1) {
         c.beginPath(); c.arc(P[0].x, P[0].y, r, 0, Math.PI * 2);
-        c.fillStyle = rgbaFromHex(color, 0.10); c.fill();
-        c.strokeStyle = color; c.lineWidth = lw; c.stroke();
+        if (fillCol) { c.fillStyle = fillCol; c.fill(); }
+        c.strokeStyle = color; c.lineWidth = lw; c.setLineDash(dash); c.stroke();
       }
       c.setLineDash([]);
       handle(P[0]); handle(P[1]);
     } else if (d.type === "path") {
       if (P.length >= 2) {
-        c.strokeStyle = color; c.lineWidth = lw;
+        c.strokeStyle = color; c.lineWidth = lw; c.setLineDash(dash);
         c.beginPath(); c.moveTo(P[0].x, P[0].y);
         for (let i = 1; i < P.length; i++) c.lineTo(P[i].x, P[i].y);
         c.stroke();
@@ -4374,6 +4722,103 @@
       const y = g.priceToY(draft.points[0].p);
       if (y >= 0 && y <= g.mainH) axisPill(y, fmtPrice(draft.points[0].p), draft.color);
     }
+    // v12: blue selection handles + blue price badges for the selected drawing
+    if (selectedId) paintSelectionOverlay();
+  }
+
+  // ---------- v12: TradingView-style selection handles (blue rounded squares + axis price tags) ----------
+  const SEL_BLUE = "#2962ff";
+  function selectionHandlesOf(d) {
+    const g = geom;
+    if (!g || !d) return [];
+    const P = drawingPointsPx(d);
+    if (!P.length) return [];
+    const out = [];
+    const add = (x, y, kx, ky, move) => out.push({ x, y, kx: kx === undefined ? null : kx, ky: ky === undefined ? null : ky, move: !!move });
+    if (d.type === "rect" || d.type === "priceRange" || d.type === "ellipse") {
+      if (P.length < 2) return out;
+      const x1 = Math.min(P[0].x, P[1].x), x2 = Math.max(P[0].x, P[1].x);
+      const y1 = Math.min(P[0].y, P[1].y), y2 = Math.max(P[0].y, P[1].y);
+      const xi1 = P[0].x <= P[1].x ? 0 : 1, xi2 = 1 - xi1;
+      const yi1 = P[0].y <= P[1].y ? 0 : 1, yi2 = 1 - yi1;
+      add(x1, y1, xi1, yi1);
+      add(x2, y1, xi2, yi1);
+      add(x1, y2, xi1, yi2);
+      add(x2, y2, xi2, yi2);
+      add((x1 + x2) / 2, y1, null, yi1);
+      add((x1 + x2) / 2, y2, null, yi2);
+      add(x1, (y1 + y2) / 2, xi1, null);
+      add(x2, (y1 + y2) / 2, xi2, null);
+    } else if (d.type === "trend" || d.type === "infoline") {
+      if (P.length < 2) return out;
+      add(P[0].x, P[0].y, 0, 0);
+      add(P[1].x, P[1].y, 1, 1);
+      add((P[0].x + P[1].x) / 2, (P[0].y + P[1].y) / 2, null, null, true);
+    } else if (d.type === "hline" || d.type === "hray") {
+      add(P[0].x, P[0].y, 0, 0);
+      if (d.type === "hray") add((P[0].x + g.plotW) / 2, P[0].y, null, null, true);
+    } else if (d.type === "circle") {
+      add(P[0].x, P[0].y, 0, 0);
+      if (P[1]) add(P[1].x, P[1].y, 1, 1);
+    } else if (d.type === "brush") {
+      add(P[0].x, P[0].y, 0, 0);
+      const li = P.length - 1;
+      if (li > 0) add(P[li].x, P[li].y, li, li);
+    } else if (d.type === "path") {
+      for (let i = 0; i < P.length; i++) add(P[i].x, P[i].y, i, i);
+    } else if (d.type === "callout") {
+      add(P[0].x, P[0].y, 0, 0);
+      if (P[1]) {
+        add(P[1].x, P[1].y, 1, 1);
+        add((P[0].x + P[1].x) / 2, (P[0].y + P[1].y) / 2, null, null, true);
+      }
+    } else {
+      add(P[0].x, P[0].y, 0, 0);
+    }
+    return out;
+  }
+  function selAxisPill(y, text) {
+    const g = geom, c = ctx;
+    if (!g) return;
+    const cy = clamp(y, g.mainPlotTop + 10, g.mainPlotBottom - 10);
+    c.save();
+    c.setLineDash([]);
+    rrPath(c, g.plotW + 3, cy - 10, g.axisRight - 6, 20, 5);
+    c.fillStyle = SEL_BLUE; c.fill();
+    c.fillStyle = "#ffffff";
+    c.font = "700 10px " + FONT_MONO;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, g.plotW + g.axisRight / 2, cy + 0.5);
+    c.restore();
+  }
+  function paintSelectionOverlay() {
+    const g = geom, c = ctx;
+    if (!g) return;
+    const d = getSelectedDrawing();
+    if (!d) return;
+    c.save();
+    c.setLineDash([]);
+    const handles = selectionHandlesOf(d);
+    for (const h of handles) {
+      const x = clamp(h.x, 0, g.plotW), y = clamp(h.y, 0, g.mainH);
+      rrPath(c, x - 6.5, y - 6.5, 13, 13, 4.5);
+      c.fillStyle = "#0b0e15"; c.fill();
+      c.lineWidth = 2.6; c.strokeStyle = SEL_BLUE; c.stroke();
+      if (h.move) {
+        c.beginPath(); c.arc(x, y, 1.7, 0, Math.PI * 2);
+        c.fillStyle = SEL_BLUE; c.fill();
+      }
+    }
+    if (d.type !== "text" && d.type !== "comment" && d.type !== "callout") {
+      const ps = (d.points || []).map(p => Number(p.p)).filter(v => isFinite(v));
+      if (ps.length) {
+        const maxP = Math.max(...ps), minP = Math.min(...ps);
+        const yMax = g.priceToY(maxP), yMin = g.priceToY(minP);
+        if (yMax >= g.mainPlotTop - 2 && yMax <= g.mainPlotBottom + 2) selAxisPill(yMax, fmtPrice(maxP));
+        if (minP !== maxP && yMin >= g.mainPlotTop - 2 && yMin <= g.mainPlotBottom + 2) selAxisPill(yMin, fmtPrice(minP));
+      }
+    }
+    c.restore();
   }
 
   // ---------- Tap-to-select drawings: hit testing, move, resize, inspector ----------
@@ -4414,18 +4859,14 @@
     return { w: 0, h: 0 };
   }
   function hitHandle(d, x, y, tol) {
-    if (!geom) return -1;
-    const P = drawingPointsPx(d);
-    if (!P.length) return -1;
-    if (d.type === "brush" && P.length > 2) {
-      if (Math.hypot(x - P[0].x, y - P[0].y) <= tol) return 0;
-      if (Math.hypot(x - P[P.length - 1].x, y - P[P.length - 1].y) <= tol) return P.length - 1;
-      return -1;
+    if (!geom) return null;
+    const handles = selectionHandlesOf(d);
+    let best = null, bestD = tol;
+    for (const h of handles) {
+      const dd = Math.hypot(x - h.x, y - h.y);
+      if (dd <= bestD) { bestD = dd; best = h; }
     }
-    for (let i = 0; i < P.length; i++) {
-      if (Math.hypot(x - P[i].x, y - P[i].y) <= tol) return i;
-    }
-    return -1;
+    return best;
   }
   function hitDrawingBody(d, x, y, tol) {
     const P = drawingPointsPx(d); const g = geom;
@@ -4480,7 +4921,7 @@
         const b = P[0];
         const bx = Math.max(3, Math.min(g.plotW - m.w - 3, b.x - m.w / 2));
         const by = Math.max(3, Math.min(g.mainH - m.h - 3, b.y - m.h - 6));
-        return x >= bx - T && x <= bx + m.w + T && y >= by - 6 && y <= by + m.h + 12;
+        return x >= bx - T && x <= bx + m.w + T && y >= by - 6 && y <= by + m.h + T;
       }
     }
     return false;
@@ -4492,8 +4933,8 @@
     if (!geom) return null;
     const sel = getSelectedDrawing();
     if (sel) {
-      const hi = hitHandle(sel, x, y, 18);
-      if (hi >= 0) return { id: sel.id, part: "handle", pointIdx: hi };
+      const hh = hitHandle(sel, x, y, 17);
+      if (hh) return { id: sel.id, part: "handle", handle: hh, pointIdx: hh.kx != null ? hh.kx : -1 };
     }
     for (let k = drawings.length - 1; k >= 0; k--) {
       const d = drawings[k];
@@ -4501,26 +4942,170 @@
     }
     return null;
   }
+
+  // ---------- v12: selected-drawing draggable floating style toolbar ----------
+  let dtbManual = null;      // {left, top} inside canvasWrap after user drags the toolbar
+  let dtbPopMode = null;     // null | stroke | fill | width | style
+  let dtbDrag = null;
+  const DTB_STROKE_COLORS = ["#f5c542", "#26c6da", "#2ee6a8", "#ef5350", "#ffffff", "#2962ff", "#b560e1", "#ff9800"];
+  const DTB_FILL_COLORS = ["#2ee6a8", "#ef5350", "#2962ff", "#f5c542", "#b560e1", "#ffffff"];
+  const DTB_WIDTHS = [1, 2, 3, 4];
+  const DTB_STYLES = ["solid", "dashed", "dotted"];
+
+  function hideDtbPop() {
+    const pop = $("dtbPop");
+    if (pop) pop.classList.add("hidden");
+    dtbPopMode = null;
+    ["dtbStrokeBtn", "dtbFillBtn", "dtbWidthBtn", "dtbStyleBtn"].forEach(id => {
+      const el = $(id); if (el) el.classList.remove("active");
+    });
+  }
   function updateInspector() {
     const el = $("inspector");
     if (!el) return;
     const d = getSelectedDrawing();
-    if (!d) { el.classList.add("hidden"); return; }
+    if (!d) {
+      el.classList.add("hidden");
+      hideDtbPop();
+      dtbManual = null;
+      return;
+    }
     el.classList.remove("hidden");
-    const def = DRAW_TOOL_MAP[d.type];
-    const nm = $("inspName"); if (nm) nm.textContent = def ? def.name : d.type;
     const col = d.color || DRAW_COLORS[0];
-    const dot = $("inspDot");
-    if (dot) { dot.style.background = col; dot.style.color = col; }
-    el.querySelectorAll("[data-insp-color]").forEach(b => b.classList.toggle("active", String(b.dataset.inspColor).toLowerCase() === String(col).toLowerCase()));
-    const w = Number(d.width) || DEFAULT_DRAW_WIDTH;
-    el.querySelectorAll("[data-insp-width]").forEach(b => b.classList.toggle("active", Math.abs(Number(b.dataset.inspWidth) - w) < 0.01));
+    const sw = $("dtbStrokeSwatch");
+    if (sw) { sw.style.background = col; sw.classList.remove("none"); }
+    const fillSw = $("dtbFillSwatch");
+    if (fillSw) {
+      const f = d.fill === "none" ? "none" : ((d.fill && d.fill !== "auto") ? d.fill : col);
+      if (f === "none") { fillSw.classList.add("none"); fillSw.style.background = "transparent"; }
+      else {
+        fillSw.classList.remove("none");
+        fillSw.style.background = f;
+        fillSw.style.opacity = String(clamp(typeof d.fillOpacity === "number" ? d.fillOpacity : 0.16, 0.3, 1));
+      }
+    }
+    const wb = $("dtbWidthBtn");
+    if (wb) wb.textContent = (Number(d.width) || DEFAULT_DRAW_WIDTH) + "px";
+    const sp = $("dtbStylePath");
+    const style = d.lineStyle || "solid";
+    if (sp) sp.setAttribute("stroke-dasharray", style === "dashed" ? "6 4" : style === "dotted" ? "0.5 4" : "0");
     const editBtn = $("inspEdit");
-    const canEdit = d.type === "text" || d.type === "callout" || d.type === "comment";
-    if (editBtn) editBtn.classList.toggle("hidden", !canEdit);
+    if (editBtn) editBtn.classList.remove("hidden");
+    positionDrawToolbar();
+    if (dtbPopMode) renderDtbPop(dtbPopMode);
+  }
+  function positionDrawToolbar() {
+    const tb = $("inspector"), wrapEl = $("canvasWrap");
+    if (!tb || !wrapEl || tb.classList.contains("hidden")) return;
+    const d = getSelectedDrawing();
+    const W = wrapEl.clientWidth, H = wrapEl.clientHeight;
+    const tw = tb.offsetWidth || 250, th = tb.offsetHeight || 42;
+    let left, top;
+    if (dtbManual) {
+      left = dtbManual.left; top = dtbManual.top;
+    } else if (d && geom) {
+      const P = drawingPointsPx(d);
+      if (P.length) {
+        const xs = P.map(p => p.x), ys = P.map(p => p.y);
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        left = cx - tw / 2;
+        top = minY - th - 16;
+        if (top < 8) top = maxY + 18;
+      } else { left = 8; top = 60; }
+    } else { left = 8; top = 60; }
+    left = clamp(left, 6, Math.max(6, W - tw - 6));
+    top = clamp(top, 6, Math.max(6, H - th - 6));
+    tb.style.left = Math.round(left) + "px";
+    tb.style.top = Math.round(top) + "px";
+    if (dtbPopMode) positionDtbPop();
+  }
+  function positionDtbPop() {
+    const pop = $("dtbPop"), tb = $("inspector"), wrapEl = $("canvasWrap");
+    if (!pop || !tb || !wrapEl || pop.classList.contains("hidden")) return;
+    const W = wrapEl.clientWidth, H = wrapEl.clientHeight;
+    const pw = pop.offsetWidth || 180, ph = pop.offsetHeight || 44;
+    const tleft = parseFloat(tb.style.left) || 8, ttop = parseFloat(tb.style.top) || 60;
+    let left = clamp(tleft, 6, Math.max(6, W - pw - 6));
+    let top = ttop - ph - 8;
+    if (top < 6) top = ttop + (tb.offsetHeight || 42) + 8;
+    top = clamp(top, 6, Math.max(6, H - ph - 6));
+    pop.style.left = Math.round(left) + "px";
+    pop.style.top = Math.round(top) + "px";
+  }
+  function renderDtbPop(mode) {
+    const pop = $("dtbPop"), d = getSelectedDrawing();
+    if (!pop || !d) return;
+    const col = d.color || DRAW_COLORS[0];
+    let html = "";
+    if (mode === "stroke") {
+      html = DTB_STROKE_COLORS.map(c => `<button class="dtb-opt sw${c.toLowerCase() === String(col).toLowerCase() ? " active" : ""}" data-dtb-stroke="${c}" type="button" style="background:${c}" aria-label="${c}"></button>`).join("");
+    } else if (mode === "fill") {
+      const fc = d.fill === "none" ? "none" : ((d.fill && d.fill !== "auto") ? d.fill : col);
+      const curOp = typeof d.fillOpacity === "number" ? d.fillOpacity : 0.16;
+      html = `<button class="dtb-opt sw none-sw${fc === "none" ? " active" : ""}" data-dtb-fill="none" type="button" aria-label="${T("بدون پر", "No fill")}"></button>` +
+        DTB_FILL_COLORS.map(c => `<button class="dtb-opt sw${fc.toLowerCase() === c.toLowerCase() ? " active" : ""}" data-dtb-fill="${c}" type="button" style="background:${c}" aria-label="${c}"></button>`).join("") +
+        `<span class="dtb-op-label">${T("شفافیت", "Opacity")}</span>` +
+        [0.12, 0.25, 0.4].map(a => `<button class="dtb-opt${Math.abs(curOp - a) < 0.02 ? " active" : ""}" data-dtb-opacity="${a}" type="button">${Math.round(a * 100)}%</button>`).join("");
+    } else if (mode === "width") {
+      html = DTB_WIDTHS.map(w => `<button class="dtb-opt${Math.abs((Number(d.width) || DEFAULT_DRAW_WIDTH) - w) < 0.01 ? " active" : ""}" data-dtb-width="${w}" type="button">${w}px</button>`).join("");
+    } else if (mode === "style") {
+      const st = d.lineStyle || "solid";
+      const dashes = { solid: "none", dashed: "5 3", dotted: "1 3" };
+      html = DTB_STYLES.map(s => `<button class="dtb-opt line-opt${st === s ? " active" : ""}" data-dtb-style="${s}" type="button" aria-label="${s}"><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 7h20" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="${dashes[s]}"/></svg></button>`).join("");
+    }
+    pop.innerHTML = html;
+    pop.classList.remove("hidden");
+    dtbPopMode = mode;
+    ["dtbStrokeBtn", "dtbFillBtn", "dtbWidthBtn", "dtbStyleBtn"].forEach(id => {
+      const el = $(id); if (el) el.classList.remove("active");
+    });
+    const activeBtn = { stroke: "dtbStrokeBtn", fill: "dtbFillBtn", width: "dtbWidthBtn", style: "dtbStyleBtn" }[mode];
+    if (activeBtn && $(activeBtn)) $(activeBtn).classList.add("active");
+    positionDtbPop();
+  }
+  function toggleDtbPop(mode) {
+    if (dtbPopMode === mode) { hideDtbPop(); return; }
+    renderDtbPop(mode);
+  }
+  function bindDtbDrag() {
+    const grip = $("dtbGrip"), tb = $("inspector"), wrapEl = $("canvasWrap");
+    if (grip && tb && wrapEl) {
+      grip.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        dtbDrag = {
+          pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
+          left: parseFloat(tb.style.left) || 8, top: parseFloat(tb.style.top) || 60
+        };
+        try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      grip.addEventListener("pointermove", e => {
+        if (!dtbDrag || e.pointerId !== dtbDrag.pointerId) return;
+        e.preventDefault();
+        const W = wrapEl.clientWidth, H = wrapEl.clientHeight;
+        const tw = tb.offsetWidth || 250, th = tb.offsetHeight || 42;
+        const left = clamp(dtbDrag.left + (e.clientX - dtbDrag.startX), 6, Math.max(6, W - tw - 6));
+        const top = clamp(dtbDrag.top + (e.clientY - dtbDrag.startY), 6, Math.max(6, H - th - 6));
+        dtbManual = { left, top };
+        tb.style.left = Math.round(left) + "px";
+        tb.style.top = Math.round(top) + "px";
+        if (dtbPopMode) positionDtbPop();
+      });
+      const end = e => { if (dtbDrag && e.pointerId === dtbDrag.pointerId) dtbDrag = null; };
+      grip.addEventListener("pointerup", end);
+      grip.addEventListener("pointercancel", end);
+    }
+    document.addEventListener("pointerdown", e => {
+      if (!dtbPopMode) return;
+      if (e.target && (e.target.closest("#dtbPop") || e.target.closest("#inspector"))) return;
+      hideDtbPop();
+    }, true);
   }
   function selectDrawing(id) {
     selectedId = id;
+    dtbManual = null;
+    hideDtbPop();
     updateInspector();
     scheduleDraw();
   }
@@ -4528,6 +5113,8 @@
     if (selectedId === null && !dragDraw) { updateInspector(); return; }
     selectedId = null;
     dragDraw = null;
+    dtbManual = null;
+    hideDtbPop();
     updateInspector();
     scheduleDraw();
   }
@@ -5359,7 +5946,8 @@
 
     // Theme colors (live from Appearance settings)
     const theme = appearance;
-    const MONO_FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const TV_FONT = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
+    const MONO_FONT = TV_FONT;
     const isLightUi = document.documentElement.dataset.ui === "light";
     const uiAccent = isLightUi ? "#2563eb" : "#6d93ff";
     const crossPillBg = isLightUi ? "#1e293b" : "#3a4155";
@@ -5792,12 +6380,10 @@
       curY += paneH;
     }
 
-    // Right border & bottom border
+    // v12: bottom border only — the solid vertical divider before the price axis is removed (clean TradingView Mobile look)
     ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(plotW + 0.5, 0);
-    ctx.lineTo(plotW + 0.5, H - timeH);
     ctx.moveTo(0, H - timeH + 0.5);
     ctx.lineTo(W, H - timeH + 0.5);
     ctx.stroke();
@@ -5842,6 +6428,7 @@
       }
     }
 
+    if (typeof positionDrawToolbar === "function") positionDrawToolbar();
     updateOHLC(crosshair ? crosshair.idx : null);
   }
 
@@ -6064,7 +6651,7 @@
       const d = getSelectedDrawing();
       if (d) {
         dragDraw = {
-          id: d.id, part: hit.part, pointIdx: hit.pointIdx,
+          id: d.id, part: hit.part, pointIdx: hit.pointIdx, handle: hit.handle || null,
           startX: hitPt.x, startY: hitPt.y, startT: hitPt.t, startP: hitPt.p,
           orig: d.points.map(p => ({ t: p.t, p: p.p })), moved: false
         };
@@ -6118,10 +6705,13 @@
       const dxm = pt.x - dragDraw.startX, dym = pt.y - dragDraw.startY;
       if (!dragDraw.moved && Math.hypot(dxm, dym) < 3) return;
       dragDraw.moved = true;
-      if (dragDraw.part === "handle" && dragDraw.pointIdx >= 0 && dragDraw.pointIdx < d.points.length) {
+      if (dragDraw.part === "handle" && dragDraw.handle && !dragDraw.handle.move) {
+        const hh = dragDraw.handle;
         const cx = clamp(pt.x, 0, g2.plotW);
         const cy = clamp(pt.y, 2, g2.mainPlotBottom);
-        d.points[dragDraw.pointIdx] = { t: g2.tOfX(cx), p: g2.yToPrice(cy) };
+        const nt = g2.tOfX(cx), np = g2.yToPrice(cy);
+        if (hh.kx != null && d.points[hh.kx]) d.points[hh.kx].t = nt;
+        if (hh.ky != null && d.points[hh.ky]) d.points[hh.ky].p = np;
       } else {
         const dt = pt.t - dragDraw.startT;
         const dp = pt.p - dragDraw.startP;
@@ -7305,7 +7895,7 @@
         if (!out.includes(key)) out.push(key);
         else changed = true;
       }
-      if (changed) { watchlist = out; lsSet("tv_watchlist", watchlist); }
+      if (changed) { wlSetItems(out); }
       // Drop legacy caches from v7/v8 so a stale Binance-only list can never hide new markets again
       try {
         localStorage.removeItem("tv_usdt_symbols_v2");
@@ -7380,14 +7970,14 @@
       const sMeta = metaOf(stats.key || symbol);
 
       $("statsBody").innerHTML = `
-        <div class="stat-row"><span>نماد</span><b>${escHtml(dispSym(stats.key || symbol))}</b></div>
-        <div class="stat-row"><span>صرافی و بازار</span><b>${escHtml(sMeta.label)}</b></div>
-        <div class="stat-row"><span>قیمت لحظه‌ای</span><b class="${cls}">${fmtPrice(stats.lastPrice)}</b></div>
-        <div class="stat-row"><span>تغییر ۲۴ ساعت</span><b class="${cls}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</b></div>
-        <div class="stat-row"><span>سقف ۲۴ ساعت</span><b>${fmtPrice(stats.highPrice)}</b></div>
-        <div class="stat-row"><span>کف ۲۴ ساعت</span><b>${fmtPrice(stats.lowPrice)}</b></div>
-        <div class="stat-row"><span>حجم پایه ۲۴h</span><b>${fmtVol(stats.volume)}</b></div>
-        <div class="stat-row"><span>حجم دلاری (USDT)</span><b>$${fmtVol(stats.quoteVolume)}</b></div>
+        <div class="stat-row"><span>${T("نماد", "Symbol")}</span><b>${escHtml(dispSym(stats.key || symbol))}</b></div>
+        <div class="stat-row"><span>${T("صرافی و بازار", "Exchange & market")}</span><b>${escHtml(sMeta.label)}</b></div>
+        <div class="stat-row"><span>${T("قیمت لحظه‌ای", "Live price")}</span><b class="${cls}">${fmtPrice(stats.lastPrice)}</b></div>
+        <div class="stat-row"><span>${T("تغییر ۲۴ ساعت", "24h change")}</span><b class="${cls}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</b></div>
+        <div class="stat-row"><span>${T("سقف ۲۴ ساعت", "24h high")}</span><b>${fmtPrice(stats.highPrice)}</b></div>
+        <div class="stat-row"><span>${T("کف ۲۴ ساعت", "24h low")}</span><b>${fmtPrice(stats.lowPrice)}</b></div>
+        <div class="stat-row"><span>${T("حجم پایه ۲۴h", "24h base volume")}</span><b>${fmtVol(stats.volume)}</b></div>
+        <div class="stat-row"><span>${T("حجم دلاری (USDT)", "Quote volume (USDT)")}</span><b>$${fmtVol(stats.quoteVolume)}</b></div>
       `;
     }
   }
@@ -7429,8 +8019,8 @@
       if (!visible.length) {
         const loading = SRC_ORDER.some(s => catStatus[s] === "loading") || (!catLoadedAt && !!catReadyPromise);
         container.innerHTML = loading
-          ? `<div class="wl-meta" style="padding:12px 8px;text-align:center">در حال جستجو در صرافی‌ها…</div>`
-          : (searchResults.length ? `<div class="wl-meta" style="padding:12px 8px;text-align:center">نتیجه‌ای در این بازار پیدا نشد</div>` : "");
+          ? `<div class="wl-meta" style="padding:12px 8px;text-align:center">${T("در حال جستجو در صرافی‌ها…", "Searching exchanges…")}</div>`
+          : (searchResults.length ? `<div class="wl-meta" style="padding:12px 8px;text-align:center">${T("نتیجه‌ای در این بازار پیدا نشد", "No results in this market")}</div>` : "");
         return;
       }
       container.innerHTML = visible.map(item => {
@@ -7449,7 +8039,7 @@
               </div>
             </div>
             <button class="pill ui-fa ${inWL ? "active" : ""}" data-toggle-wl="${escHtml(item.key)}" data-src="${item.src}" type="button" style="margin-inline-start:auto">
-              ${inWL ? "✓ تو لیست" : "+ افزودن"}
+              ${inWL ? T("✓ تو لیست", "✓ In list") : T("+ افزودن", "+ Add")}
             </button>
           </div>
         `;
@@ -7460,7 +8050,7 @@
     const wlKeys = searchMktFilter === "all" ? watchlist : watchlist.filter(k => mktOf(k) === searchMktFilter);
     if (!wlKeys.length) {
       container.innerHTML = watchlist.length
-        ? `<div class="wl-meta" style="padding:12px 8px;text-align:center">موردی در این بازار در واچ‌لیست نیست</div>`
+        ? `<div class="wl-meta" style="padding:12px 8px;text-align:center">${T("موردی در این بازار در واچ‌لیست نیست", "No coins in this market in this list")}</div>`
         : "";
       return;
     }
@@ -7471,7 +8061,7 @@
       const src = keySrc(key);
       const meta = SRC_META[src] || SRC_META.b;
       const dsym = dispSym(key);
-      const sub = (dsym === "PAXGUSDT" && src === "b") ? "طلا (PAX Gold)" : `${escHtml(dsym.replace(/USDT$/, ""))} / USDT`;
+      const sub = (dsym === "PAXGUSDT" && src === "b") ? T("طلا (PAX Gold)", "Gold (PAX Gold)") : `${escHtml(dsym.replace(/USDT$/, ""))} / USDT`;
       return `
         <div class="wl-row ${key === symbol ? "active" : ""}" data-select="${escHtml(key)}" data-src="${src}">
           <div class="wl-left">
@@ -7488,13 +8078,14 @@
             <div class="wl-price">${t ? fmtPrice(t.lastPrice) : "—"}</div>
             <div class="wl-chg ${cls}">${pct !== null && pct !== undefined ? (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%" : "—"}</div>
           </div>
-          <button class="wl-del" data-del-wl="${escHtml(key)}" type="button" title="حذف">✕</button>
+          <button class="wl-del" data-del-wl="${escHtml(key)}" type="button" title="${T("حذف", "Remove")}">✕</button>
         </div>
       `;
     }).join("");
   }
 
   function renderWatchlists(query = "") {
+    if (typeof renderFolderTabs === "function") renderFolderTabs();
     $("sidebarCount").textContent = watchlist.length;
     renderWLInto($("wlDesktop"), query);
     renderWLInto($("wlMobile"), query);
@@ -7514,17 +8105,20 @@
       st.style.display = "block";
       if (done) {
         let msg;
+        const mktLbl = searchMktFilter === "all" ? "" : (lang === "en" ? (searchMktFilter === "perp" ? "Perps" : "Spot") : MKT_FILTER_LABEL[searchMktFilter]);
         if (visible.length) {
-          msg = `${visible.length} نتیجه${searchMktFilter !== "all" ? " " + MKT_FILTER_LABEL[searchMktFilter] : ""} از ${okCount} منبع`;
+          msg = lang === "en"
+            ? `${visible.length} result${visible.length === 1 ? "" : "s"}${mktLbl ? " " + mktLbl : ""} from ${okCount} sources`
+            : `${visible.length} نتیجه${mktLbl ? " " + mktLbl : ""} از ${okCount} منبع`;
         } else if (searchResults.length) {
-          msg = `نتیجه‌ای در ${MKT_FILTER_LABEL[searchMktFilter]} پیدا نشد`;
+          msg = lang === "en" ? `No results in ${mktLbl || "this filter"}` : `نتیجه‌ای در ${mktLbl} پیدا نشد`;
         } else {
-          msg = "موردی پیدا نشد";
+          msg = T("موردی پیدا نشد", "Nothing found");
         }
-        if (failCount) msg += ` · ${failCount} منبع پاسخ نداد`;
+        if (failCount) msg += lang === "en" ? ` · ${failCount} source${failCount === 1 ? "" : "s"} did not respond` : ` · ${failCount} منبع پاسخ نداد`;
         st.textContent = msg;
       } else {
-        st.textContent = `در حال جستجو... (${okCount}/${total} منبع)`;
+        st.textContent = T(`در حال جستجو... (${okCount}/${total} منبع)`, `Searching... (${okCount}/${total} sources)`);
       }
     }
     updateMktFilterChips();
@@ -7545,7 +8139,7 @@
       return;
     }
     $("searchStatus").style.display = "block";
-    $("searchStatus").textContent = "در حال جستجو...";
+    $("searchStatus").textContent = T("در حال جستجو...", "Searching...");
     searchTimer = setTimeout(async () => {
       if (!currentSearchQuery) return;
       try {
@@ -7555,7 +8149,7 @@
         if (currentSearchQuery) refreshSearchUI(true);
       } catch {
         $("searchStatus").style.display = "block";
-        $("searchStatus").textContent = "خطا در جستجو";
+        $("searchStatus").textContent = T("خطا در جستجو", "Search failed");
       }
     }, 180);
   }
@@ -7566,8 +8160,7 @@
       if (delBtn) {
         e.stopPropagation();
         const s = delBtn.dataset.delWl;
-        watchlist = watchlist.filter(x => x !== s);
-        lsSet("tv_watchlist", watchlist);
+        wlSetItems(watchlist.filter(x => x !== s));
         renderWatchlists(currentSearchQuery);
         return;
       }
@@ -7576,9 +8169,10 @@
         e.stopPropagation();
         const s = togBtn.dataset.toggleWl;
         if (togBtn.dataset.src) setSymSrc(s, togBtn.dataset.src);
-        if (watchlist.includes(s)) watchlist = watchlist.filter(x => x !== s);
-        else watchlist.push(s);
-        lsSet("tv_watchlist", watchlist);
+        const nextWl = watchlist.slice();
+        if (nextWl.includes(s)) nextWl.splice(nextWl.indexOf(s), 1);
+        else nextWl.push(s);
+        wlSetItems(nextWl);
         loadTickers();
         renderWatchlists(currentSearchQuery);
         return;
@@ -7601,7 +8195,7 @@
     if (!s) return;
     if (!watchlist.includes(s)) {
       watchlist.unshift(s);
-      lsSet("tv_watchlist", watchlist);
+      wlPersist();
     }
     symbol = s;
     lsSet("tv_symbol", symbol);
@@ -7628,7 +8222,7 @@
     if (!qsStripEl) return;
     if (!watchlist.length) {
       qsLastSig = "empty";
-      qsStripEl.innerHTML = `<span class="qs-strip-empty">واچ‌لیست خالی است</span>`;
+      qsStripEl.innerHTML = `<span class="qs-strip-empty">${T("لیست خالی است", "List is empty")}</span>`;
       return;
     }
     const sig = watchlist.join("|") + "#" + symbol;
@@ -7716,7 +8310,7 @@
     const chg = lastClose - firstOpen;
     const pct = firstOpen ? (chg / firstOpen * 100) : 0;
     const up = chg >= 0;
-    const label = (PV_RANGES[range] || PV_RANGES["1D"]).label;
+    const label = lang === "en" ? ({ "1D": "Today", "1W": "This week", "1M": "This month", "3M": "3 months", "YTD": "YTD", "1Y": "1 year", "All": "All" }[range] || range) : (PV_RANGES[range] || PV_RANGES["1D"]).label;
     el.className = "pv-change " + (up ? "up" : "down");
     el.innerHTML = `<span>${up ? "+" : "-"}${fmtPrice(Math.abs(chg))}</span><span>${up ? "+" : "-"}${Math.abs(pct).toFixed(2)}%</span><span class="pv-range-lbl">${escHtml(label)}</span>`;
   }
@@ -8295,12 +8889,12 @@
       const canDownload = typeof document.createElement("a").download !== "undefined";
       if (inTg || !canDownload) {
         openSnapshotPreview(blob);
-        showToast("اسنپ‌شات آماده شد ✓");
+        showToast(T("اسنپ‌شات آماده شد ✓", "Snapshot ready ✓"));
       } else {
-        showToast("اسنپ‌شات ذخیره شد ✓");
+        showToast(T("اسنپ‌شات ذخیره شد ✓", "Snapshot saved ✓"));
       }
     } catch (err) {
-      showToast("خطا در ساخت اسنپ‌شات");
+      showToast(T("خطا در ساخت اسنپ‌شات", "Failed to create snapshot"));
     } finally {
       snapBusy = false;
       if (btn) btn.style.opacity = "";
@@ -8310,21 +8904,25 @@
   if (btnSnapshotEl) btnSnapshotEl.addEventListener("click", exportSnapshot);
   const snapSaveBtnEl = $("snapSaveBtn");
   if (snapSaveBtnEl) snapSaveBtnEl.addEventListener("click", () => {
-    if (triggerSnapshotDownload()) showToast("اسنپ‌شات ذخیره شد ✓");
-    else showToast("ذخیره خودکار ممکن نشد؛ روی تصویر نگه دار");
+    if (triggerSnapshotDownload()) showToast(T("اسنپ‌شات ذخیره شد ✓", "Snapshot saved ✓"));
+    else showToast(T("ذخیره خودکار ممکن نشد؛ روی تصویر نگه دار", "Auto-save failed; long-press the image"));
   });
 
   // Indicators UI
+  function indLabel(d) {
+    if (lang === "en" && d.key === "ichimoku") return "Ichimoku (9/26/52)";
+    return d.label;
+  }
   function renderIndicatorsUI() {
     $("indOverlays").innerHTML = OVERLAY_DEFS.map(d => `
       <button class="ind-card ${activeInds[d.key] ? "active" : ""}" data-ind="${d.key}" type="button">
-        <span>${d.label}</span>
+        <span>${indLabel(d)}</span>
         <span class="dot" style="background:${d.color}"></span>
       </button>
     `).join("");
     $("indPanes").innerHTML = PANE_DEFS.map(d => `
       <button class="ind-card ${activeInds[d.key] ? "active" : ""}" data-ind="${d.key}" type="button">
-        <span>${d.label}</span>
+        <span>${indLabel(d)}</span>
         <span class="dot" style="background:${d.color}"></span>
       </button>
     `).join("");
@@ -8343,18 +8941,20 @@
       } else {
         const def = DRAW_TOOL_MAP[drawTool];
         hud.classList.remove("hidden");
-        $("hudToolName").textContent = def ? def.name : "";
+        $("hudToolName").textContent = def ? drawToolName(def) : "";
         $("hudToolIcon").innerHTML = def ? def.icon : "";
-        let hint = DRAW_HINTS[drawTool] || "";
+        let hint = lang === "en" ? ({ trend: "Drag or tap two points", hray: "Tap to draw a horizontal ray from that price", infoline: "Drag or tap two points; shows change, % and time", dateRange: "Drag or tap two points", priceRange: "Drag or tap two points; price difference and %", ellipse: "Drag or tap two corners", rect: "Drag or tap two corners", circle: "Grab the center and drag", path: "Tap points; double-tap or ✓ to finish", brush: "Drag on the chart and release", text: "Tap the chart and type", callout: "Drag from the anchor to the bubble", comment: "Tap the chart and type a comment", hline: "Tap the chart to draw a horizontal line" }[drawTool] || "") : (DRAW_HINTS[drawTool] || "");
         if (drawTool === "path" && draft && draft.points.length >= 1) {
-          hint = draft.points.length >= 2 ? `مسیر با ${draft.points.length} نقطه — دوبار بزنید یا ✓ تا تمام شود` : "نقطه بعدی را بزنید؛ دوبار بزنید یا ✓ تا تمام شود";
+          hint = lang === "en"
+            ? (draft.points.length >= 2 ? `Path with ${draft.points.length} points — double-tap or ✓ to finish` : "Tap the next point; double-tap or ✓ to finish")
+            : (draft.points.length >= 2 ? `مسیر با ${draft.points.length} نقطه — دوبار بزنید یا ✓ تا تمام شود` : "نقطه بعدی را بزنید؛ دوبار بزنید یا ✓ تا تمام شود");
         } else if (drawTool !== "path" && DRAW_TOOL_KIND[drawTool] === "two" && draft && draft.points.length === 1) {
-          hint = "حالا نقطه دوم را بزنید یا بکشید";
+          hint = T("حالا نقطه دوم را بزنید یا بکشید", "Now tap or drag the second point");
         }
         $("hudHint").textContent = hint;
         hud.querySelectorAll("[data-draw-color]").forEach(b => b.classList.toggle("active", String(b.dataset.drawColor).toLowerCase() === String(drawColor).toLowerCase()));
         const doneBtn = $("hudDoneBtn");
-        if (doneBtn) doneBtn.textContent = (drawTool === "path" && draft && draft.points.length >= 2) ? "اتمام ✓" : "✓";
+        if (doneBtn) doneBtn.textContent = (drawTool === "path" && draft && draft.points.length >= 2) ? T("اتمام ✓", "Finish ✓") : "✓";
       }
     }
     const trig = $("btnOpenDraw");
@@ -8368,18 +8968,21 @@
   // ---------- Drawing sheet UI (grouped grid + star favourites + drawing list) ----------
   const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>';
 
+  function drawToolName(t) { return lang === "en" ? t.en : t.name; }
   function drawCardHTML(t, compact) {
     const fav = drawFavs.indexOf(t.id) !== -1;
+    const nm = drawToolName(t);
+    const alt = lang === "en" ? t.name : t.en;
     if (compact) {
-      return `<button class="draw-fav-chip${drawTool === t.id ? " active" : ""}" data-tool="${t.id}" type="button" title="${escHtml(t.en)}"><span class="dfc-ico">${t.icon}</span>${escHtml(t.name)}</button>`;
+      return `<button class="draw-fav-chip${drawTool === t.id ? " active" : ""}" data-tool="${t.id}" type="button" title="${escHtml(alt)}"><span class="dfc-ico">${t.icon}</span>${escHtml(nm)}</button>`;
     }
     return `<div class="draw-item">
-      <button class="draw-card${drawTool === t.id ? " active" : ""}" data-tool="${t.id}" type="button" title="${escHtml(t.name)} — ${escHtml(t.en)}">
+      <button class="draw-card${drawTool === t.id ? " active" : ""}" data-tool="${t.id}" type="button" title="${escHtml(nm)} — ${escHtml(alt)}">
         <span class="draw-ico" aria-hidden="true">${t.icon}</span>
-        <span class="draw-name">${escHtml(t.name)}</span>
-        <span class="draw-en">${escHtml(t.en)}</span>
+        <span class="draw-name">${escHtml(nm)}</span>
+        <span class="draw-en">${escHtml(alt)}</span>
       </button>
-      <button class="draw-star${fav ? " on" : ""}" data-star="${t.id}" type="button" aria-label="علاقه‌مندی ${escHtml(t.name)}" aria-pressed="${fav}">${STAR_SVG}</button>
+      <button class="draw-star${fav ? " on" : ""}" data-star="${t.id}" type="button" aria-label="${T("علاقه‌مندی", "Favorite")} ${escHtml(nm)}" aria-pressed="${fav}">${STAR_SVG}</button>
     </div>`;
   }
 
@@ -8400,7 +9003,8 @@
       groups.innerHTML = DRAW_GROUPS.map(gr => {
         const tools = DRAW_TOOL_DEFS.filter(t => t.group === gr.id);
         if (!tools.length) return "";
-        return `<div class="draw-group"><div class="set-title">${gr.title}</div><div class="draw-grid${gr.quick ? " quick" : ""}">${tools.map(t => drawCardHTML(t, false)).join("")}</div></div>`;
+        const gtitle = lang === "en" ? ({ trend: "Trend tools", forecast: "Measure & forecast", shapes: "Shapes", annot: "Notes & text", quick: "Quick" }[gr.id] || gr.title) : gr.title;
+        return `<div class="draw-group"><div class="set-title">${gtitle}</div><div class="draw-grid${gr.quick ? " quick" : ""}">${tools.map(t => drawCardHTML(t, false)).join("")}</div></div>`;
       }).join("");
     }
     updateDrawUI();
@@ -8416,7 +9020,7 @@
       case "infoline": return pts.length >= 2 ? fmtSignedPrice(pts[1].p - pts[0].p) : "";
       case "priceRange": return pts.length >= 2 ? fmtSignedPrice(pts[1].p - pts[0].p) : "";
       case "text": case "comment": case "callout": return "«" + String(d.text || "").slice(0, 14) + "»";
-      case "brush": case "path": return pts.length + " نقطه";
+      case "brush": case "path": return T(pts.length + " نقطه", pts.length + " points");
       default: return "";
     }
   }
@@ -8425,11 +9029,11 @@
     const list = $("drawList");
     if (!list) return;
     const cnt = $("drawCountLabel");
-    if (cnt) cnt.textContent = drawings.length ? `${drawings.length} رسم فعال روی ${drawingsSymbol || symbol}` : "خالی";
+    if (cnt) cnt.textContent = drawings.length ? T(`${drawings.length} رسم فعال روی ${drawingsSymbol || symbol}`, `${drawings.length} drawing${drawings.length === 1 ? "" : "s"} on ${drawingsSymbol || symbol}`) : T("خالی", "Empty");
     const undoBtn = $("btnUndoDraw");
     if (undoBtn) undoBtn.disabled = !drawings.length;
     if (!drawings.length) {
-      list.innerHTML = `<div class="draw-empty">هنوز رسمی روی ${escHtml(drawingsSymbol || symbol)} ثبت نشده است.</div>`;
+      list.innerHTML = `<div class="draw-empty">${T(`هنوز رسمی روی ${escHtml(drawingsSymbol || symbol)} ثبت نشده است.`, `No drawings on ${escHtml(drawingsSymbol || symbol)} yet.`)}</div>`;
       return;
     }
     list.innerHTML = drawings.map((d, i) => {
@@ -8437,7 +9041,7 @@
       const col = d.color || DRAW_COLORS[0];
       return `<div class="draw-row">
         <span class="dr-dot" style="background:${col};color:${col}"></span>
-        <span class="dr-name">${def ? def.name : d.type}</span>
+        <span class="dr-name">${def ? drawToolName(def) : d.type}</span>
         <span class="dr-meta">${escHtml(drawingSummary(d))}</span>
         <button class="dr-del" data-draw-del="${i}" type="button" aria-label="حذف">✕</button>
       </div>`;
@@ -8450,6 +9054,8 @@
     const wrapEl = $("textPrompt");
     if (!wrapEl) return;
     $("tpTitle").textContent = opts.title || "";
+    const okb = $("tpOk"); if (okb) okb.textContent = T("تایید", "Confirm");
+    const cnb = $("tpCancel"); if (cnb) cnb.textContent = T("لغو", "Cancel");
     const inp = $("tpInput");
     inp.value = opts.initial || "";
     inp.placeholder = opts.placeholder || "";
@@ -8484,20 +9090,26 @@
   // Sheets
   const TF_LIST = ["1m","5m","15m","30m","1h","2h","3h","4h","8h","1d","1w"];
   const TF_SUB = { "1m": "دقیقه", "5m": "۵ دقیقه", "15m": "۱۵ دقیقه", "30m": "۳۰ دقیقه", "1h": "۱ ساعته", "2h": "۲ ساعته", "3h": "۳ ساعته (تجمیعی)", "4h": "۴ ساعته", "8h": "۸ ساعته", "1d": "روزانه", "1w": "هفتگی" };
+  const TF_SUB_EN = { "1m": "Minute", "5m": "5 min", "15m": "15 min", "30m": "30 min", "1h": "1 hour", "2h": "2 hours", "3h": "3 hours (agg)", "4h": "4 hours", "8h": "8 hours", "1d": "Daily", "1w": "Weekly" };
   function renderTfGrid() {
     const grid = $("tfGrid");
     if (!grid) return;
-    grid.innerHTML = TF_LIST.map(tf => `<button class="tf-card${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tf}<small>${TF_SUB[tf] || ""}</small></button>`).join("");
+    grid.innerHTML = TF_LIST.map(tf => `<button class="tf-card${tf === interval ? " active" : ""}" data-tf="${tf}" type="button" aria-pressed="${tf === interval}">${tf}<small>${(lang === "en" ? TF_SUB_EN[tf] : TF_SUB[tf]) || ""}</small></button>`).join("");
   }
   function renderChartTypeGrid() {
     const grid = $("ctGrid");
     if (!grid) return;
-    grid.innerHTML = CHART_TYPE_DEFS.map(t => `<button class="ct-card${t.id === chartType ? " active" : ""}" data-ctype="${t.id}" type="button" aria-pressed="${t.id === chartType}" title="${escHtml(t.name)} — ${escHtml(t.en)}">
+    grid.innerHTML = CHART_TYPE_DEFS.map(t => {
+      const nm = lang === "en" ? t.en : t.name;
+      const en = lang === "en" ? t.name : t.en;
+      const note = lang === "en" ? (t.id === "footprint" ? "Estimated from taker-buy volume" : t.id === "tpo" ? "Estimated from OHLC" : "") : (t.note || "");
+      return `<button class="ct-card${t.id === chartType ? " active" : ""}" data-ctype="${t.id}" type="button" aria-pressed="${t.id === chartType}" title="${escHtml(nm)} — ${escHtml(en)}">
       <span class="ct-ico" aria-hidden="true">${t.icon}</span>
-      <span class="ct-name">${escHtml(t.name)}</span>
-      <span class="ct-en">${escHtml(t.en)}</span>
-      ${t.note ? `<span class="ct-note">${escHtml(t.note)}</span>` : ""}
-    </button>`).join("");
+      <span class="ct-name">${escHtml(nm)}</span>
+      <span class="ct-en">${escHtml(en)}</span>
+      ${note ? `<span class="ct-note">${escHtml(note)}</span>` : ""}
+    </button>`;
+    }).join("");
   }
   function updateToolbarPills() {
     const tfL = $("tfPillLabel"); if (tfL) tfL.textContent = interval;
@@ -8672,48 +9284,59 @@
   $("inspector").addEventListener("click", e => {
     const d = getSelectedDrawing();
     if (!d) return;
-    const cb = e.target.closest("[data-insp-color]");
-    if (cb) {
-      d.color = cb.dataset.inspColor;
-      saveDrawings();
-      updateInspector();
-      scheduleDraw();
-      return;
-    }
-    const wb = e.target.closest("[data-insp-width]");
-    if (wb) {
-      d.width = Number(wb.dataset.inspWidth) || DEFAULT_DRAW_WIDTH;
-      saveDrawings();
-      updateInspector();
-      scheduleDraw();
-      return;
-    }
     if (e.target.closest("#inspDelete")) {
       const id = d.id;
       drawings = drawings.filter(z => z.id !== id);
       selectedId = null;
       dragDraw = null;
+      dtbManual = null;
+      hideDtbPop();
       saveDrawings();
       renderDrawList();
       updateInspector();
       scheduleDraw();
       return;
     }
-    if (e.target.closest("#inspClose")) { deselectDrawing(); return; }
     if (e.target.closest("#inspEdit")) {
+      const isTextType = d.type === "text" || d.type === "callout" || d.type === "comment";
       promptText({
-        title: "ویرایش متن",
-        placeholder: "متن را بنویسید...",
-        initial: d.text || "",
+        title: isTextType ? T("ویرایش متن", "Edit text") : T("برچسب روی شکل", "Shape label"),
+        placeholder: T("متن را بنویسید...", "Type text..."),
+        initial: isTextType ? (d.text || "") : (d.label || ""),
         onOk: (txt) => {
-          d.text = txt;
+          if (isTextType) d.text = txt; else d.label = txt;
           saveDrawings();
           renderDrawList();
           updateInspector();
           scheduleDraw();
         }
       });
+      return;
     }
+    if (e.target.closest("#dtbStrokeBtn")) { toggleDtbPop("stroke"); return; }
+    if (e.target.closest("#dtbFillBtn")) { toggleDtbPop("fill"); return; }
+    if (e.target.closest("#dtbWidthBtn")) { toggleDtbPop("width"); return; }
+    if (e.target.closest("#dtbStyleBtn")) { toggleDtbPop("style"); return; }
+  });
+
+  $("dtbPop").addEventListener("click", e => {
+    const d = getSelectedDrawing();
+    if (!d) return;
+    const sb = e.target.closest("[data-dtb-stroke]");
+    if (sb) { d.color = sb.dataset.dtbStroke; saveDrawings(); updateInspector(); scheduleDraw(); return; }
+    const fb = e.target.closest("[data-dtb-fill]");
+    if (fb) { d.fill = fb.dataset.dtbFill; saveDrawings(); updateInspector(); scheduleDraw(); return; }
+    const ob = e.target.closest("[data-dtb-opacity]");
+    if (ob) {
+      d.fillOpacity = Number(ob.dataset.dtbOpacity);
+      if (d.fill === "none") d.fill = "auto";
+      saveDrawings(); updateInspector(); scheduleDraw();
+      return;
+    }
+    const wb = e.target.closest("[data-dtb-width]");
+    if (wb) { d.width = Number(wb.dataset.dtbWidth) || 1; saveDrawings(); updateInspector(); scheduleDraw(); return; }
+    const stb = e.target.closest("[data-dtb-style]");
+    if (stb) { d.lineStyle = stb.dataset.dtbStyle; saveDrawings(); updateInspector(); scheduleDraw(); return; }
   });
 
   $("sheetIndicators").addEventListener("click", e => {
@@ -8879,6 +9502,7 @@
     document.body.classList.toggle("view-home", !isChart);
     if (isChart) {
       closeSymSwitcher();
+      closeRowMenu();
       updateChartChrome();
       resizeCanvas();
       requestAnimationFrame(() => { resizeCanvas(); });
@@ -8887,14 +9511,18 @@
       closeSheets();
       closeSymSwitcher();
       if (fullChart) setFullChart(false);
+      renderFolderTabs();
       renderWatchlists(currentSearchQuery);
       renderHomeWatchlist();
     }
   }
 
-  // ---- Home Watchlist (TradingView Mobile rows with live prices) ----
+  // ---- v12: Home Watchlist — custom folders, drag reorder, long-press action sheet ----
   let homeRowsSig = "";
   let homeEditMode = false;
+  let wlCtxKey = null;
+  let suppressCpClick = false;
+
   function fmtAbsChange(dp, price) {
     const p = Math.abs(price || 0);
     const abs = Math.abs(dp);
@@ -8953,20 +9581,183 @@
       if (pctEl) pctEl.textContent = `${up ? "+" : ""}${pct.toFixed(2)}%`;
     });
   }
+
+  // ---- Folder tab bar ----
+  let folderTabsSig = "";
+  function renderFolderTabs(force) {
+    const bar = $("homeFolders");
+    if (!bar) return;
+    const sig = wlState.folders.map(f => f.id + ":" + wlFolderLabel(f) + ":" + f.items.length).join("|") + "#" + wlState.active + "#" + lang;
+    if (!force && sig === folderTabsSig && bar.children.length) return;
+    folderTabsSig = sig;
+    const tabs = wlState.folders.map(f => {
+      const act = f.id === wlState.active;
+      const more = (act && f.id !== "default")
+        ? `<button class="hf-more" data-folder-menu="${escHtml(f.id)}" type="button" aria-label="${T("گزینه‌های لیست", "List options")}">⋯</button>`
+        : "";
+      return `<button class="hf-tab${act ? " active" : ""}" data-folder-id="${escHtml(f.id)}" type="button" role="tab" aria-selected="${act}">
+        <span>${escHtml(wlFolderLabel(f))}</span><span class="hf-count">${f.items.length}</span>${more}
+      </button>`;
+    }).join("");
+    bar.innerHTML = tabs + `<button class="hf-add" id="homeAddListBtn" type="button"><span aria-hidden="true">+</span><span>${T("لیست جدید", "New list")}</span></button>`;
+  }
+  function switchFolder(id) {
+    const f = wlFolderById(id);
+    if (!f) return;
+    wlState.active = id;
+    watchlist = f.items.slice();
+    lsSet(WL_STORE_KEY, wlState);
+    homeRowsSig = ""; qsLastSig = "";
+    if (homeEditMode) { homeEditMode = false; const d = $("homeEditDone"); if (d) d.classList.add("hidden"); const eb = $("homeEditBtn"); if (eb) eb.classList.remove("hidden"); }
+    renderFolderTabs();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
+    loadTickers();
+  }
+  function createFolder(name) {
+    const clean = String(name || "").trim().slice(0, 24);
+    if (!clean) return;
+    wlState.seq = (Number(wlState.seq) || 1) + 1;
+    const id = "f" + Date.now().toString(36) + wlState.seq;
+    wlState.folders.push({ id, name: clean, items: [] });
+    wlState.active = id;
+    watchlist = [];
+    lsSet(WL_STORE_KEY, wlState);
+    homeRowsSig = ""; qsLastSig = "";
+    renderFolderTabs();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
+    showToast(T(`لیست «${clean}» ساخته شد`, `List "${clean}" created`));
+  }
+  function deleteFolder(id) {
+    if (id === "default") return;
+    if (wlState.folders.length <= 1) {
+      showToast(T("آخرین لیست را نمی‌شود حذف کرد", "The last list cannot be deleted"));
+      return;
+    }
+    const f = wlFolderById(id);
+    if (!f) return;
+    wlState.folders = wlState.folders.filter(x => x.id !== id);
+    if (wlState.active === id) {
+      wlState.active = wlState.folders[0].id;
+      watchlist = wlActiveFolder().items.slice();
+    }
+    lsSet(WL_STORE_KEY, wlState);
+    homeRowsSig = ""; qsLastSig = "";
+    renderFolderTabs();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
+    showToast(T(`لیست «${f.name}» حذف شد`, `List "${f.name}" deleted`));
+  }
+  function renameFolder(id) {
+    const f = wlFolderById(id);
+    if (!f || id === "default") return;
+    promptText({
+      title: T("تغییر نام لیست", "Rename list"),
+      placeholder: T("نام جدید لیست", "New list name"),
+      initial: f.name,
+      onOk: (txt) => {
+        const clean = String(txt || "").trim().slice(0, 24);
+        if (!clean) return;
+        f.name = clean;
+        lsSet(WL_STORE_KEY, wlState);
+        renderFolderTabs();
+        showToast(T("نام لیست عوض شد", "List renamed"));
+      }
+    });
+  }
+
+  // ---- Row long-press / folder action sheet ----
+  const CTX_ICONS = {
+    top: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/><path d="M5 4h14"/></svg>',
+    bottom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13"/><path d="M6 13l6 6 6-6"/><path d="M5 20h14"/></svg>',
+    reorder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.2h9A1.5 1.5 0 0 1 21 9.7v8.3a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V7.5z"/><path d="M12 11v5M9.6 13.6L12 16l2.4-2.4"/></svg>',
+    remove: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9l1-12.2"/><path d="M10 11v5M14 11v5"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>'
+  };
+  function openCtxCard(html) {
+    const wrapEl = $("wlCtxWrap"), card = $("wlCtx");
+    if (!wrapEl || !card) return;
+    card.innerHTML = html;
+    wrapEl.classList.add("open");
+    wrapEl.setAttribute("aria-hidden", "false");
+  }
+  function closeRowMenu() {
+    const wrapEl = $("wlCtxWrap");
+    if (!wrapEl) return;
+    wrapEl.classList.remove("open");
+    wrapEl.setAttribute("aria-hidden", "true");
+    wlCtxKey = null;
+  }
+  function openRowMenu(key) {
+    if (!key) return;
+    const idx = watchlist.indexOf(key);
+    if (idx < 0) return;
+    wlCtxKey = key;
+    const p = homeKeyParts(key);
+    const canMove = wlState.folders.length > 1;
+    const html = `
+      <div class="wl-ctx-head">
+        ${coinLogoHTML(p.dsym, 34)}
+        <div class="wl-ctx-titles">
+          <span class="wl-ctx-sym">${escHtml(p.label)}</span>
+          <span class="wl-ctx-sub">${escHtml(p.sub)}</span>
+        </div>
+      </div>
+      <button class="wl-ctx-btn" data-ctx="top" type="button"${idx === 0 ? " disabled" : ""}>${CTX_ICONS.top}<span>${T("بردن به سطر اول", "Move to top")}</span></button>
+      <button class="wl-ctx-btn" data-ctx="bottom" type="button"${idx === watchlist.length - 1 ? " disabled" : ""}>${CTX_ICONS.bottom}<span>${T("بردن به سطر آخر", "Move to bottom")}</span></button>
+      <button class="wl-ctx-btn" data-ctx="reorder" type="button">${CTX_ICONS.reorder}<span>${T("جابه‌جایی و ویرایش ترتیب", "Reorder / Edit list")}</span></button>
+      ${canMove ? `<button class="wl-ctx-btn" data-ctx="move" type="button">${CTX_ICONS.move}<span>${T("انتقال به پوشه دیگر", "Move to another list")}</span><span class="ctx-chev">›</span></button>` : ""}
+      <button class="wl-ctx-btn danger" data-ctx="remove" type="button">${CTX_ICONS.remove}<span>${T("حذف از لیست", "Remove")}</span></button>`;
+    openCtxCard(html);
+  }
+  function openMoveFolderPanel(key) {
+    const p = homeKeyParts(key);
+    const others = wlState.folders.filter(f => f.id !== wlState.active);
+    const html = `
+      <div class="wl-ctx-head">
+        ${coinLogoHTML(p.dsym, 34)}
+        <div class="wl-ctx-titles">
+          <span class="wl-ctx-sym">${escHtml(p.label)}</span>
+          <span class="wl-ctx-sub">${T("انتخاب لیست مقصد", "Choose destination list")}</span>
+        </div>
+      </div>
+      <div class="wl-ctx-sec">${T("انتقال به لیست", "Move to list")}</div>
+      ${others.map(f => `<button class="wl-ctx-btn" data-ctx-move="${escHtml(f.id)}" type="button">${CTX_ICONS.move}<span>${escHtml(wlFolderLabel(f))}</span>${f.items.includes(key) ? '<span class="ctx-check">✓</span>' : ""}</button>`).join("")}`;
+    openCtxCard(html);
+  }
+  function openFolderMenu(fid) {
+    const f = wlFolderById(fid);
+    if (!f || fid === "default") return;
+    const canDelete = wlState.folders.length > 1;
+    openCtxCard(`
+      <div class="wl-ctx-head">
+        <span class="home-brand" aria-hidden="true" style="width:34px;height:34px;border-radius:10px;background:var(--home-card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:19px;height:19px;color:var(--text)"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.2h9A1.5 1.5 0 0 1 21 9.7v8.3a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V7.5z"/></svg></span>
+        <div class="wl-ctx-titles"><span class="wl-ctx-sym">${escHtml(f.name)}</span><span class="wl-ctx-sub">${f.items.length} ${T("ارز", "coins")}</span></div>
+      </div>
+      <button class="wl-ctx-btn" data-folder-act="rename" type="button">${CTX_ICONS.edit}<span>${T("تغییر نام لیست", "Rename list")}</span></button>
+      ${canDelete ? `<button class="wl-ctx-btn danger" data-folder-act="delete" type="button">${CTX_ICONS.remove}<span>${T("حذف این لیست", "Delete this list")}</span></button>` : ""}`);
+    wlCtxKey = "__folder:" + fid;
+  }
+
   function renderHomeWatchlist(force) {
     const list = $("homeList");
     if (!list) return;
-    const sig = watchlist.join("|") + "#" + (homeEditMode ? "E" : "N");
+    const folder = wlActiveFolder();
+    const sig = folder.id + "@" + watchlist.join("|") + "#" + (homeEditMode ? "E" : "N") + "#" + lang;
     if (!force && sig === homeRowsSig) { updateHomePrices(); return; }
     homeRowsSig = sig;
     list.classList.toggle("editing", homeEditMode);
     if (!watchlist.length) {
-      list.innerHTML = `<div class="home-empty">واچ‌لیست خالی است<br><span>از دکمهٔ «+ افزودن / جستجو» بالا یک ارز اضافه کن</span></div>`;
+      list.innerHTML = `<div class="home-empty">${T("این لیست خالی است", "This list is empty")}<br><span>${T("یک ارز اضافه کن تا چارت زنده‌اش این‌جا باشد", "Add a coin and its live chart will appear here")}</span><br><button class="home-empty-cta" data-empty-search="1" type="button">${T("جستجو و افزودن ارز", "Search & add coin")}</button></div>`;
       return;
     }
     list.innerHTML = watchlist.map(key => {
       const p = homeKeyParts(key);
+      const dragHandle = `<span class="hwl-drag" data-drag-handle="1" role="button" aria-label="${T("جابجایی", "Reorder")}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`;
       return `<div class="hwl-row" data-key="${escHtml(key)}" role="button" tabindex="0" aria-label="${escHtml(p.label)}">
+        ${dragHandle}
         <span class="coin-ico hwl-logo" style="--cs:38px" aria-hidden="true">${coinLogoInner(p.dsym)}</span>
         <div class="hwl-main">
           <div class="hwl-sym">${escHtml(p.label)}</div>
@@ -8976,7 +9767,7 @@
           <div class="hwl-price">—</div>
           <div class="hwl-chg flat"><span class="hc-abs"></span><span class="hc-pct"></span></div>
         </div>
-        <button class="hwl-del" type="button" aria-label="حذف از واچ‌لیست">✕</button>
+        <button class="hwl-del" type="button" aria-label="${T("حذف از لیست", "Remove from list")}">✕</button>
       </div>`;
     }).join("");
     updateHomePrices();
@@ -8984,16 +9775,49 @@
   function setHomeEditMode(on) {
     homeEditMode = !!on;
     const done = $("homeEditDone"); if (done) done.classList.toggle("hidden", !homeEditMode);
-    const add = $("homeAddBtn"); if (add) add.classList.toggle("hidden", homeEditMode);
+    const editB = $("homeEditBtn"); if (editB) editB.classList.toggle("hidden", homeEditMode);
+    if (homeEditMode) closeRowMenu();
     renderHomeWatchlist(true);
   }
   function removeFromWatchlist(key) {
     if (!key) return;
-    watchlist = watchlist.filter(x => x !== key);
-    lsSet("tv_watchlist", watchlist);
-    renderWatchlists(currentSearchQuery);
+    wlSetItems(watchlist.filter(x => x !== key));
+    homeRowsSig = ""; qsLastSig = "";
+    renderFolderTabs();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
     loadTickers();
-    showToast("از واچ‌لیست حذف شد");
+    showToast(T("از لیست حذف شد", "Removed from list"));
+  }
+  function moveWatchlistKey(key, toIndex) {
+    const from = watchlist.indexOf(key);
+    if (from < 0) return;
+    const arr = watchlist.slice();
+    arr.splice(from, 1);
+    const ti = Math.max(0, Math.min(arr.length, toIndex));
+    arr.splice(ti, 0, key);
+    wlSetItems(arr);
+    homeRowsSig = ""; qsLastSig = "";
+    renderFolderTabs();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
+    showToast(T("ترتیب لیست ذخیره شد", "List order saved"));
+  }
+  function moveKeyToFolder(key, fid) {
+    const target = wlFolderById(fid);
+    if (!target || !key) return;
+    const nextActive = watchlist.filter(x => x !== key);
+    wlSetItems(nextActive);
+    const items = target.items.slice();
+    if (!items.includes(key)) items.push(key);
+    target.items = items;
+    lsSet(WL_STORE_KEY, wlState);
+    homeRowsSig = ""; qsLastSig = "";
+    closeRowMenu();
+    renderFolderTabs();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
+    showToast(T(`به «${wlFolderLabel(target)}» منتقل شد`, `Moved to "${wlFolderLabel(target)}"`));
   }
   function openSearchSheet() {
     loadTickers();
@@ -9002,13 +9826,16 @@
     setTimeout(() => { try { $("searchMobile").focus(); } catch (e) {} }, 240);
   }
 
-  // ---- Centered floating symbol switcher (frame_10 style) ----
-  function openSymSwitcher() {
+  // ---- Centered floating symbol switcher (frame_10 style) + drag highlighting ----
+  let swDrag = null;
+  function openSymSwitcher(opts) {
     const wrapEl = $("symSwitcherWrap");
     const card = $("symSwitcher");
     if (!wrapEl || !card) return;
+    const dragMode = !!(opts && opts.dragMode);
+    card.classList.toggle("drag-mode", dragMode);
     if (!watchlist.length) {
-      card.innerHTML = `<div class="sw-empty">واچ‌لیست خالی است</div>`;
+      card.innerHTML = `<div class="sw-empty">${T("این لیست خالی است", "This list is empty")}</div>`;
     } else {
       card.innerHTML = watchlist.map(key => {
         const p = homeKeyParts(key);
@@ -9024,34 +9851,132 @@
     requestAnimationFrame(() => {
       const act = card.querySelector(".sw-row.active");
       if (act) { try { act.scrollIntoView({ block: "center" }); } catch (e) {} }
+      if (dragMode) swHighlightKey((swDrag && swDrag.activeKey) || symbol, true);
     });
+  }
+  function swHighlightKey(key, noScroll) {
+    const card = $("symSwitcher");
+    if (!card || !key) return;
+    const rows = Array.from(card.querySelectorAll(".sw-row"));
+    let hit = null;
+    rows.forEach(r => {
+      const on = r.dataset.swKey === key;
+      r.classList.toggle("hover", on);
+      if (on) hit = r;
+    });
+    if (hit && !noScroll) { try { hit.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+    if (swDrag) swDrag.activeKey = key;
   }
   function closeSymSwitcher() {
     const wrapEl = $("symSwitcherWrap");
     if (!wrapEl) return;
     wrapEl.classList.remove("open");
     wrapEl.setAttribute("aria-hidden", "true");
+    const card = $("symSwitcher");
+    if (card) { card.classList.remove("drag-mode"); card.querySelectorAll(".sw-row.hover").forEach(r => r.classList.remove("hover")); }
   }
 
-  // ---- v11 bindings: home header, dock, chart pills, symbol switcher, analysis hub ----
+  // ---- Row drag-and-drop reorder (Pointer Events; Android/Telegram/mouse) ----
+  let rowDrag = null;
+  function startRowDrag(e, row) {
+    if (rowDrag) return;
+    const list = $("homeList");
+    if (!list) return;
+    const rect = row.getBoundingClientRect();
+    const ghost = row.cloneNode(true);
+    ghost.classList.add("hwl-drag-ghost");
+    ghost.style.width = rect.width + "px";
+    ghost.style.left = rect.left + "px";
+    ghost.style.top = rect.top + "px";
+    ghost.style.height = rect.height + "px";
+    ghost.style.paddingTop = "0"; ghost.style.paddingBottom = "0";
+    document.body.appendChild(ghost);
+    row.classList.add("drag-source");
+    rowDrag = {
+      pointerId: e.pointerId, key: row.dataset.key, row, ghost,
+      offsetY: e.clientY - rect.top, moved: false
+    };
+    try { row.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  function onRowDragMove(e) {
+    if (!rowDrag || e.pointerId !== rowDrag.pointerId) return;
+    if (e.cancelable) e.preventDefault();
+    rowDrag.moved = true;
+    const list = $("homeList");
+    if (!list) return;
+    const lr = list.getBoundingClientRect();
+    const edge = 54;
+    if (e.clientY < lr.top + edge) list.scrollTop -= 12;
+    else if (e.clientY > lr.bottom - edge) list.scrollTop += 12;
+    rowDrag.ghost.style.top = (e.clientY - rowDrag.offsetY) + "px";
+    const rows = Array.from(list.querySelectorAll(".hwl-row")).filter(r => r !== rowDrag.row);
+    rows.forEach(r => r.classList.remove("drag-over-top", "drag-over-bottom"));
+    let before = null;
+    for (const r of rows) {
+      const rc = r.getBoundingClientRect();
+      if (e.clientY < rc.top + rc.height / 2) { before = r; break; }
+    }
+    if (before) {
+      list.insertBefore(rowDrag.row, before);
+      before.classList.add("drag-over-top");
+    } else {
+      list.appendChild(rowDrag.row);
+      if (rows.length) rows[rows.length - 1].classList.add("drag-over-bottom");
+    }
+    watchlist = Array.from(list.querySelectorAll(".hwl-row")).map(r => r.dataset.key);
+  }
+  function endRowDrag(e) {
+    if (!rowDrag) return;
+    if (e && e.pointerId !== rowDrag.pointerId) return;
+    const rd = rowDrag;
+    rowDrag = null;
+    try { rd.ghost.remove(); } catch (err) {}
+    rd.row.classList.remove("drag-source");
+    const list = $("homeList");
+    if (list) list.querySelectorAll(".hwl-row").forEach(r => r.classList.remove("drag-over-top", "drag-over-bottom"));
+    if (!rd.moved) { renderHomeWatchlist(true); return; }
+    const order = Array.from(list.querySelectorAll(".hwl-row")).map(r => r.dataset.key);
+    wlSetItems(order);
+    homeRowsSig = ""; qsLastSig = "";
+    renderFolderTabs();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
+    showToast(T("ترتیب لیست ذخیره شد", "List order saved"));
+  }
+  window.addEventListener("pointermove", e => { if (rowDrag) onRowDragMove(e); }, { passive: false });
+  window.addEventListener("pointerup", e => { if (rowDrag) endRowDrag(e); });
+  window.addEventListener("pointercancel", e => { if (rowDrag) endRowDrag(e); });
+
+  // ---- v12 bindings: home header/folders, dock, chart pills (swipe), symbol switcher, hub ----
   (function bindHomeUI() {
     const list = $("homeList");
     if (list) {
-      let lpTimer = null, lpStart = null, suppressClick = false;
+      let lpTimer = null, lpStart = null, lpKey = null, suppressClick = false;
       list.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        const emptyCta = e.target.closest("[data-empty-search]");
+        if (emptyCta) return;
         const row = e.target.closest(".hwl-row");
-        if (!row || e.target.closest(".hwl-del") || homeEditMode) return;
+        if (!row) return;
+        if (e.target.closest(".hwl-del")) return;
+        if (homeEditMode) {
+          e.preventDefault();
+          startRowDrag(e, row);
+          return;
+        }
         lpStart = { x: e.clientX, y: e.clientY };
+        lpKey = row.dataset.key;
         suppressClick = false;
         clearTimeout(lpTimer);
         lpTimer = setTimeout(() => {
           lpTimer = null;
           suppressClick = true;
-          setHomeEditMode(true);
-        }, 520);
+          if (lpKey) openRowMenu(lpKey);
+        }, 450);
       });
       const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
       list.addEventListener("pointermove", e => {
+        if (rowDrag) return;
         if (!lpStart || !lpTimer) return;
         if (Math.abs(e.clientX - lpStart.x) > 8 || Math.abs(e.clientY - lpStart.y) > 8) cancelLp();
       });
@@ -9059,6 +9984,8 @@
       list.addEventListener("pointercancel", cancelLp);
       list.addEventListener("pointerleave", cancelLp);
       list.addEventListener("click", e => {
+        const cta = e.target.closest("[data-empty-search]");
+        if (cta) { e.stopPropagation(); openSearchSheet(); return; }
         const del = e.target.closest(".hwl-del");
         if (del) {
           e.stopPropagation();
@@ -9067,6 +9994,7 @@
           return;
         }
         if (suppressClick) { suppressClick = false; return; }
+        if (rowDrag) return;
         const row = e.target.closest(".hwl-row");
         if (!row || homeEditMode) return;
         const key = row.dataset.key;
@@ -9078,11 +10006,64 @@
         const row = e.target.closest(".hwl-row");
         if (!row) return;
         e.preventDefault();
-        setHomeEditMode(true);
+        openRowMenu(row.dataset.key);
       });
     }
-    const addBtn = $("homeAddBtn");
-    if (addBtn) addBtn.addEventListener("click", openSearchSheet);
+
+    const folders = $("homeFolders");
+    if (folders) {
+      folders.addEventListener("click", e => {
+        const more = e.target.closest("[data-folder-menu]");
+        if (more) { e.stopPropagation(); openFolderMenu(more.dataset.folderMenu); return; }
+        if (e.target.closest("#homeAddListBtn")) {
+          promptText({
+            title: T("نام لیست جدید", "New list name"),
+            placeholder: T("مثلاً فیوچرز یا آلت‌کوین‌ها", "e.g. Futures or Altcoins"),
+            onOk: (txt) => createFolder(txt)
+          });
+          return;
+        }
+        const tab = e.target.closest("[data-folder-id]");
+        if (tab && tab.dataset.folderId !== wlState.active) switchFolder(tab.dataset.folderId);
+      });
+      folders.addEventListener("contextmenu", e => {
+        const tab = e.target.closest("[data-folder-id]");
+        if (!tab) return;
+        e.preventDefault();
+        if (tab.dataset.folderId !== "default") openFolderMenu(tab.dataset.folderId);
+      });
+    }
+
+    const ctxWrap = $("wlCtxWrap"), ctxCard = $("wlCtx");
+    if (ctxWrap && ctxCard) {
+      ctxWrap.addEventListener("click", e => { if (e.target === ctxWrap) closeRowMenu(); });
+      ctxCard.addEventListener("click", e => {
+        const folderAct = e.target.closest("[data-folder-act]");
+        if (folderAct && wlCtxKey && wlCtxKey.indexOf("__folder:") === 0) {
+          const fid = wlCtxKey.slice("__folder:".length);
+          const act = folderAct.dataset.folderAct;
+          closeRowMenu();
+          if (act === "rename") renameFolder(fid);
+          else if (act === "delete") deleteFolder(fid);
+          return;
+        }
+        const moveBtn = e.target.closest("[data-ctx-move]");
+        if (moveBtn) { moveKeyToFolder(wlCtxKey, moveBtn.dataset.ctxMove); return; }
+        const btn = e.target.closest("[data-ctx]");
+        if (!btn || btn.disabled) return;
+        const act = btn.dataset.ctx;
+        const key = wlCtxKey;
+        if (act === "move") { openMoveFolderPanel(key); return; }
+        closeRowMenu();
+        if (act === "top") moveWatchlistKey(key, 0);
+        else if (act === "bottom") moveWatchlistKey(key, watchlist.length - 1);
+        else if (act === "reorder") setHomeEditMode(true);
+        else if (act === "remove") removeFromWatchlist(key);
+      });
+    }
+
+    const editBtn = $("homeEditBtn");
+    if (editBtn) editBtn.addEventListener("click", () => setHomeEditMode(true));
     const editDone = $("homeEditDone");
     if (editDone) editDone.addEventListener("click", () => setHomeEditMode(false));
     const hdWl = $("hdWatchlist");
@@ -9099,8 +10080,65 @@
 
     const back = $("chartBackBtn");
     if (back) back.addEventListener("click", () => showView("home"));
+
+    // v12: bottom-left symbol pill — tap opens picker, swipe/drag scrubs live
+    const cpPill = $("cpSymbolPill");
+    if (cpPill) {
+      cpPill.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (e.target.closest("#cpTfBtn")) return;
+        if (!watchlist.length) return;
+        swDrag = {
+          pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
+          moved: false, horizontal: false,
+          startIdx: Math.max(0, watchlist.indexOf(symbol)),
+          activeKey: symbol
+        };
+        try { cpPill.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      cpPill.addEventListener("pointermove", e => {
+        if (!swDrag || e.pointerId !== swDrag.pointerId) return;
+        const dx = e.clientX - swDrag.startX, dy = e.clientY - swDrag.startY;
+        if (!swDrag.moved) {
+          if (Math.hypot(dx, dy) < 9) return;
+          swDrag.moved = true;
+          swDrag.horizontal = Math.abs(dx) > Math.abs(dy);
+          openSymSwitcher({ dragMode: true });
+        }
+        if (!swDrag.horizontal) return; // vertical scrubbing handled below via row hit
+        const i = clamp(swDrag.startIdx + Math.round(dx / 30), 0, watchlist.length - 1);
+        swHighlightKey(watchlist[i]);
+      });
+      // vertical scrubbing needs clientY outside the captured pill, so listen on window while dragging
+      window.addEventListener("pointermove", e => {
+        if (!swDrag || !swDrag.moved || swDrag.horizontal || e.pointerId !== swDrag.pointerId) return;
+        const rows = Array.from(document.querySelectorAll("#symSwitcher .sw-row"));
+        if (!rows.length) return;
+        let best = null, bestD = Infinity;
+        rows.forEach(r => {
+          const rc = r.getBoundingClientRect();
+          const d = Math.abs(e.clientY - (rc.top + rc.height / 2));
+          if (d < bestD) { bestD = d; best = r; }
+        });
+        if (best) swHighlightKey(best.dataset.swKey);
+      }, { passive: true });
+      const endPill = e => {
+        if (!swDrag || e.pointerId !== swDrag.pointerId) return;
+        const st = swDrag;
+        swDrag = null;
+        if (!st.moved) return;
+        const key = st.activeKey;
+        closeSymSwitcher();
+        suppressCpClick = true;
+        setTimeout(() => { suppressCpClick = false; }, 80);
+        if (key && key !== symbol) selectMarketKey(key);
+      };
+      cpPill.addEventListener("pointerup", endPill);
+      cpPill.addEventListener("pointercancel", endPill);
+    }
+
     const symBtn = $("cpSymBtn");
-    if (symBtn) symBtn.addEventListener("click", openSymSwitcher);
+    if (symBtn) symBtn.addEventListener("click", () => { if (suppressCpClick) return; openSymSwitcher(); });
     const tfBtn = $("cpTfBtn");
     if (tfBtn) tfBtn.addEventListener("click", () => { renderTfGrid(); openSheet("sheetTimeframe"); });
     const drawBtn = $("cpDrawBtn");
@@ -9134,12 +10172,53 @@
         else if (act === "stats") { updateHeader(); openSheet("sheetStats"); }
         else if (act === "snapshot") { setTimeout(() => { try { exportSnapshot(); } catch (err) {} }, 80); }
         else if (act === "watchlist") { showView("home"); }
-        else if (act === "reset") { visibleCount = 90; scrollShift = 0; manualYScale = null; crosshair = null; scheduleDraw(); showToast("نما بازنشانی شد"); }
+        else if (act === "reset") { visibleCount = 90; scrollShift = 0; manualYScale = null; crosshair = null; scheduleDraw(); showToast(T("نما بازنشانی شد", "View reset")); }
         else if (act === "search") { openSearchSheet(); }
         else if (act === "fullscreen") { setFullChart(true); }
       });
     }
   })();
+
+  // ---------- v12: apply language (FA <-> EN, RTL <-> LTR) to static + dynamic UI ----------
+  function applyLanguage() {
+    const en = lang === "en";
+    document.documentElement.lang = en ? "en" : "fa";
+    document.documentElement.dir = en ? "ltr" : "rtl";
+    document.body.classList.toggle("lang-en", en);
+    document.querySelectorAll("[data-en]").forEach(el => {
+      if (!el.dataset.fa) el.dataset.fa = el.textContent;
+      el.textContent = en ? el.dataset.en : el.dataset.fa;
+    });
+    document.querySelectorAll("[data-en-ph]").forEach(el => {
+      if (!el.dataset.faPh) el.dataset.faPh = el.placeholder || "";
+      el.placeholder = en ? el.dataset.enPh : el.dataset.faPh;
+    });
+    document.querySelectorAll("#langSwitch .lang-btn").forEach(b => {
+      const act = b.dataset.lang === lang;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", String(act));
+    });
+    homeRowsSig = ""; qsLastSig = "";
+    renderFolderTabs();
+    renderIndicatorsUI();
+    renderDrawSheet();
+    renderSettingsUI();
+    renderTfGrid();
+    renderChartTypeGrid();
+    updateToolbarPills();
+    updateDrawUI();
+    renderWatchlists(currentSearchQuery || "");
+    renderHomeWatchlist(true);
+    updateHeader();
+    updateChartChrome();
+    if (selectedId) { updateInspector(); positionDrawToolbar(); }
+    scheduleDraw();
+  }
+  const langSwitchEl = $("langSwitch");
+  if (langSwitchEl) langSwitchEl.addEventListener("click", e => {
+    const b = e.target.closest("[data-lang]");
+    if (b && b.dataset.lang !== lang) setLang(b.dataset.lang);
+  });
 
   // Init active states
   renderTfGrid();
@@ -9156,6 +10235,9 @@
 
   // Boot
   bindAppearanceControls();
+  bindDtbDrag();
+  renderFolderTabs();
+  applyLanguage();
   renderWatchlists();
   renderIndicatorsUI();
   loadDrawings(symbol);
